@@ -103,6 +103,7 @@
 		'/workspace/prompts/create': () => import('$lib/components/workspace/Prompts.svelte'),
 		'/workspace/prompts/:id': () => import('$lib/components/workspace/Prompts/EditPrompt.svelte'),
 		'/workspace/tools': () => import('$lib/components/workspace/Tools.svelte'),
+		'/workspace/mcp': () => import('$lib/components/workspace/McpHub.svelte'),
 		'/workspace/tools/create': () => import('$lib/components/workspace/Tools/CreateTool.svelte'),
 		'/workspace/tools/edit': () => import('$lib/components/workspace/Tools/EditTool.svelte'),
 		'/workspace/skills': () => import('$lib/components/workspace/Skills.svelte'),
