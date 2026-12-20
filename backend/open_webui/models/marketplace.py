@@ -146,6 +146,22 @@ class MarketplaceTable:
             rows = (await db.execute(stmt)).scalars().all()
             return [self._to_listing(r) for r in rows]
 
+    async def list_for_review(self, review_status: str = 'pending', db: AsyncSession | None = None):
+        """Admin review queue: all listings with the given review_status, regardless of publish status."""
+        async with get_async_db_context(db) as db:
+            rows = (
+                (
+                    await db.execute(
+                        select(MarketplaceListing)
+                        .where(MarketplaceListing.review_status == review_status)
+                        .order_by(MarketplaceListing.created_at.desc())
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            return [self._to_listing(r) for r in rows]
+
     async def set_status(self, listing_id: str, status: str, db: AsyncSession | None = None) -> bool:
         async with get_async_db_context(db) as db:
             row = await db.get(MarketplaceListing, listing_id)

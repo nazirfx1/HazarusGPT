@@ -97,6 +97,14 @@ async def set_listing_status(listing_id: str, status_value: str = Query(..., ali
     return {'status': status_value}
 
 
+@router.get('/admin/review-queue')
+async def review_queue(review_status: str = Query('pending'), user=Depends(get_admin_user)):
+    """Admin-only: listings awaiting (or past) review."""
+    if review_status not in ('pending', 'approved', 'rejected'):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Invalid request.')
+    return await Marketplace.list_for_review(review_status)
+
+
 @router.post('/id/{listing_id}/review')
 async def review_listing(listing_id: str, review_status: str = Query(...), user=Depends(get_admin_user)):
     """Admin review gate — listings only become installable when review_status='approved'."""
