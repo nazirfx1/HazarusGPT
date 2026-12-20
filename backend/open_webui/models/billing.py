@@ -334,6 +334,42 @@ class BillingTable:
             remaining = max(0, limit - used)
             return used < limit, remaining
 
+    async def user_storage_bytes(self, user_id: str, db: AsyncSession | None = None) -> int:
+        """Total bytes stored by a user across uploaded files (meta.size)."""
+        from open_webui.models.files import File
+
+        async with get_async_db_context(db) as db:
+            total = await db.scalar(
+                select(func.coalesce(func.sum(cast(File.meta['size'].as_integer(), BigInteger)), 0)).where(
+                    File.user_id == user_id
+                )
+            )
+            return int(total or 0)
+
+    async def check_storage_quota(
+        self, user_id: str, additional_bytes: int = 0, db: AsyncSession | None = None
+    ) -> tuple[bool, Optional[int]]:
+        """Check the plan's storage_mb cap — a current-usage limit, not a per-day window.
+
+        Returns (allowed, remaining_bytes); remaining is None when unlimited.
+        """
+        async with get_async_db_context(db) as db:
+            sub = await self.get_subscription('user', user_id, db)
+            plan_id = sub.plan_id if sub else 'free'
+            plan = await self.get_plan(plan_id, db) or await self.get_plan('free', db)
+            if plan is None:
+                return True, None
+            try:
+                limit_mb = int(plan.quotas.get('storage_mb', -1))
+            except (TypeError, ValueError):
+                limit_mb = -1
+            if limit_mb < 0:
+                return True, None
+            used = await self.user_storage_bytes(user_id, db)
+            limit_bytes = limit_mb * 1024 * 1024
+            remaining = max(0, limit_bytes - used)
+            return used + additional_bytes <= limit_bytes, remaining
+
     async def usage_summary(
         self, owner_type: str, owner_id: str, days: int = 30, db: AsyncSession | None = None
     ) -> dict:
