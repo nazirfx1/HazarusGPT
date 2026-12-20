@@ -1,0 +1,326 @@
+import time
+import uuid
+from typing import Literal, Optional
+
+from open_webui.internal.db import Base, get_async_db_context
+from pydantic import BaseModel, ConfigDict
+from sqlalchemy import BigInteger, Column, Index, Integer, Text, cast, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+SubscriptionStatus = Literal['trialing', 'active', 'past_due', 'canceled', 'expired']
+UsageResource = Literal['chat', 'agent_execution', 'workflow_execution', 'mcp_call', 'storage_mb', 'api_call']
+
+PLAN_DEFINITIONS = {
+    'free': {
+        'name': 'Personal Free',
+        'quotas': {'chat_messages_per_day': 100, 'agent_executions_per_day': 10, 'storage_mb': 500, 'api_calls_per_day': 1000},
+    },
+    'pro': {
+        'name': 'Personal Pro',
+        'quotas': {'chat_messages_per_day': 5000, 'agent_executions_per_day': 500, 'storage_mb': 10240, 'api_calls_per_day': 50000},
+    },
+    'business': {
+        'name': 'Business',
+        'quotas': {'chat_messages_per_day': 50000, 'agent_executions_per_day': 5000, 'storage_mb': 102400, 'api_calls_per_day': 500000},
+    },
+    'enterprise': {
+        'name': 'Enterprise',
+        'quotas': {'chat_messages_per_day': -1, 'agent_executions_per_day': -1, 'storage_mb': -1, 'api_calls_per_day': -1},
+    },
+}
+
+
+class Plan(Base):
+    __tablename__ = 'plan'
+
+    id = Column(Text, primary_key=True)  # 'free', 'pro', 'business', 'enterprise'
+    name = Column(Text, nullable=False)
+    description = Column(Text, nullable=True)
+    # Quota map: resource -> limit (-1 = unlimited). Resource keys mirror UsageResource plus chat_messages_per_day.
+    quotas = Column(Text, nullable=False, default='{}')  # JSON string for cross-dialect simplicity
+    is_public = Column(Text, nullable=False, default='true')
+    created_at = Column(BigInteger, nullable=False)
+    updated_at = Column(BigInteger, nullable=False)
+
+
+class Subscription(Base):
+    __tablename__ = 'subscription'
+    __table_args__ = (Index('ix_subscription_owner', 'owner_type', 'owner_id'),)
+
+    id = Column(Text, primary_key=True)
+    # 'user' for personal plans, 'team' for organization billing.
+    owner_type = Column(Text, nullable=False)
+    owner_id = Column(Text, nullable=False)
+    plan_id = Column(Text, nullable=False)
+    status = Column(Text, nullable=False, default='active')
+    # Payment provider references — provider-agnostic per ADR-006.
+    provider = Column(Text, nullable=True)  # 'stripe', 'manual', ...
+    provider_subscription_id = Column(Text, nullable=True)
+    current_period_start = Column(BigInteger, nullable=True)
+    current_period_end = Column(BigInteger, nullable=True)
+    cancel_at_period_end = Column(Text, nullable=False, default='false')
+    created_at = Column(BigInteger, nullable=False)
+    updated_at = Column(BigInteger, nullable=False)
+
+
+class UsageEvent(Base):
+    __tablename__ = 'usage_event'
+    __table_args__ = (
+        Index('ix_usage_event_owner_created', 'owner_type', 'owner_id', 'created_at'),
+        Index('ix_usage_event_resource_created', 'resource', 'created_at'),
+    )
+
+    id = Column(Text, primary_key=True)
+    # 'user' or 'team' — mirrors Subscription.owner_*
+    owner_type = Column(Text, nullable=False)
+    owner_id = Column(Text, nullable=False)
+    # Actor who triggered the usage (may differ from owner for team billing).
+    user_id = Column(Text, nullable=True)
+    resource = Column(Text, nullable=False)  # UsageResource
+    units = Column(Text, nullable=False, default='1')  # integer count or decimal string
+    # Provider cost in micro-units (1e-6 of currency unit) — kept separate from customer charges.
+    cost_micros = Column(Text, nullable=False, default='0')
+    model = Column(Text, nullable=True)
+    metadata = Column(Text, nullable=True)  # JSON
+    # Idempotency key for billing events — retries must not double-count.
+    idempotency_key = Column(Text, nullable=True, unique=True)
+    created_at = Column(BigInteger, nullable=False)
+
+
+class PlanModel(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    name: str
+    description: Optional[str] = None
+    quotas: dict = {}
+    is_public: bool = True
+
+
+class SubscriptionModel(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    owner_type: str
+    owner_id: str
+    plan_id: str
+    status: str
+    provider: Optional[str] = None
+    current_period_start: Optional[int] = None
+    current_period_end: Optional[int] = None
+    cancel_at_period_end: bool = False
+    created_at: int
+    updated_at: int
+
+
+class UsageEventModel(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    owner_type: str
+    owner_id: str
+    user_id: Optional[str] = None
+    resource: str
+    units: str
+    cost_micros: str
+    model: Optional[str] = None
+    created_at: int
+
+
+class SubscriptionForm(BaseModel):
+    owner_type: str = 'user'
+    owner_id: Optional[str] = None  # defaults to requesting user for owner_type='user'
+    plan_id: str
+    provider: Optional[str] = None
+    provider_subscription_id: Optional[str] = None
+    status: SubscriptionStatus = 'active'
+    current_period_end: Optional[int] = None
+
+
+class UsageEventForm(BaseModel):
+    owner_type: str = 'user'
+    owner_id: Optional[str] = None
+    resource: UsageResource
+    units: int = 1
+    cost_micros: int = 0
+    model: Optional[str] = None
+    metadata: Optional[dict] = None
+    idempotency_key: Optional[str] = None
+
+
+import json
+
+
+class BillingTable:
+    async def seed_plans(self, db: AsyncSession | None = None) -> None:
+        """Insert the standard plan catalog if missing. Idempotent."""
+        async with get_async_db_context(db) as db:
+            now = int(time.time())
+            for plan_id, spec in PLAN_DEFINITIONS.items():
+                exists = await db.scalar(select(Plan.id).where(Plan.id == plan_id))
+                if exists:
+                    continue
+                db.add(
+                    Plan(
+                        id=plan_id,
+                        name=spec['name'],
+                        description=f'Hazarus {spec["name"]} plan',
+                        quotas=json.dumps(spec['quotas']),
+                        is_public='true',
+                        created_at=now,
+                        updated_at=now,
+                    )
+                )
+            await db.commit()
+
+    async def get_plans(self, db: AsyncSession | None = None) -> list[PlanModel]:
+        async with get_async_db_context(db) as db:
+            rows = (await db.execute(select(Plan).order_by(Plan.id))).scalars().all()
+            return [
+                PlanModel(
+                    id=r.id,
+                    name=r.name,
+                    description=r.description,
+                    quotas=json.loads(r.quotas or '{}'),
+                    is_public=r.is_public == 'true',
+                )
+                for r in rows
+            ]
+
+    async def get_plan(self, plan_id: str, db: AsyncSession | None = None) -> Optional[PlanModel]:
+        plans = await self.get_plans(db)
+        return next((p for p in plans if p.id == plan_id), None)
+
+    async def get_subscription(
+        self, owner_type: str, owner_id: str, db: AsyncSession | None = None
+    ) -> Optional[SubscriptionModel]:
+        async with get_async_db_context(db) as db:
+            row = (
+                await db.execute(
+                    select(Subscription)
+                    .where(
+                        Subscription.owner_type == owner_type,
+                        Subscription.owner_id == owner_id,
+                        Subscription.status.in_(['trialing', 'active', 'past_due']),
+                    )
+                    .order_by(Subscription.created_at.desc())
+                )
+            ).scalar_one_or_none()
+            return self._to_subscription_model(row) if row else None
+
+    async def upsert_subscription(
+        self, form: SubscriptionForm, db: AsyncSession | None = None
+    ) -> SubscriptionModel:
+        async with get_async_db_context(db) as db:
+            now = int(time.time())
+            row = (
+                await db.execute(
+                    select(Subscription).where(
+                        Subscription.owner_type == form.owner_type,
+                        Subscription.owner_id == form.owner_id or '',
+                        Subscription.status.in_(['trialing', 'active', 'past_due']),
+                    )
+                )
+            ).scalar_one_or_none()
+            if row:
+                row.plan_id = form.plan_id
+                row.status = form.status
+                row.provider = form.provider
+                row.provider_subscription_id = form.provider_subscription_id
+                row.current_period_end = form.current_period_end
+                row.cancel_at_period_end = 'false'
+                row.updated_at = now
+            else:
+                row = Subscription(
+                    id=str(uuid.uuid4()),
+                    owner_type=form.owner_type,
+                    owner_id=form.owner_id or '',
+                    plan_id=form.plan_id,
+                    status=form.status,
+                    provider=form.provider,
+                    provider_subscription_id=form.provider_subscription_id,
+                    current_period_start=now,
+                    current_period_end=form.current_period_end,
+                    cancel_at_period_end='false',
+                    created_at=now,
+                    updated_at=now,
+                )
+                db.add(row)
+            await db.commit()
+            await db.refresh(row)
+            return self._to_subscription_model(row)
+
+    async def record_usage(self, form: UsageEventForm, db: AsyncSession | None = None) -> Optional[UsageEventModel]:
+        """Record a usage event. Idempotent via idempotency_key — returns None on duplicate."""
+        async with get_async_db_context(db) as db:
+            if form.idempotency_key:
+                dup = await db.scalar(select(UsageEvent.id).where(UsageEvent.idempotency_key == form.idempotency_key))
+                if dup:
+                    return None
+            row = UsageEvent(
+                id=str(uuid.uuid4()),
+                owner_type=form.owner_type,
+                owner_id=form.owner_id or '',
+                user_id=None,  # caller sets via update if needed
+                resource=form.resource,
+                units=str(form.units),
+                cost_micros=str(form.cost_micros),
+                model=form.model,
+                metadata=json.dumps(form.metadata) if form.metadata else None,
+                idempotency_key=form.idempotency_key,
+                created_at=int(time.time()),
+            )
+            db.add(row)
+            await db.commit()
+            await db.refresh(row)
+            return UsageEventModel(
+                id=row.id,
+                owner_type=row.owner_type,
+                owner_id=row.owner_id,
+                user_id=row.user_id,
+                resource=row.resource,
+                units=row.units,
+                cost_micros=row.cost_micros,
+                model=row.model,
+                created_at=row.created_at,
+            )
+
+    async def usage_summary(
+        self, owner_type: str, owner_id: str, days: int = 30, db: AsyncSession | None = None
+    ) -> dict:
+        """Aggregate usage by resource for the billing period."""
+        import datetime
+
+        since = int(time.time()) - days * 86400
+        async with get_async_db_context(db) as db:
+            rows = (
+                await db.execute(
+                    select(UsageEvent.resource, func.sum(cast(UsageEvent.units, Integer)).label('total'))
+                    .where(
+                        UsageEvent.owner_type == owner_type,
+                        UsageEvent.owner_id == owner_id,
+                        UsageEvent.created_at >= since,
+                    )
+                    .group_by(UsageEvent.resource)
+                )
+            ).all()
+            return {r.resource: int(r.total or 0) for r in rows}
+
+    @staticmethod
+    def _to_subscription_model(row: Subscription) -> SubscriptionModel:
+        return SubscriptionModel(
+            id=row.id,
+            owner_type=row.owner_type,
+            owner_id=row.owner_id,
+            plan_id=row.plan_id,
+            status=row.status,
+            provider=row.provider,
+            current_period_start=row.current_period_start,
+            current_period_end=row.current_period_end,
+            cancel_at_period_end=row.cancel_at_period_end == 'true',
+            created_at=row.created_at,
+            updated_at=row.updated_at,
+        )
+
+
+Billing = BillingTable()

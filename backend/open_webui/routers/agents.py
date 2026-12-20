@@ -1,0 +1,127 @@
+import logging
+import uuid
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from open_webui.constants import ERROR_MESSAGES
+from open_webui.models.agents import AGENT_TEMPLATES, AgentForm, Agents
+from open_webui.models.chats import ChatForm, Chats
+from open_webui.models.teams import Teams
+from open_webui.utils.auth import get_verified_user
+
+log = logging.getLogger(__name__)
+
+router = APIRouter()
+
+
+@router.get('/templates')
+async def list_templates(user=Depends(get_verified_user)):
+    return AGENT_TEMPLATES
+
+
+@router.get('/')
+async def list_agents(
+    team_id: str | None = Query(None),
+    user=Depends(get_verified_user),
+):
+    if team_id and not await Teams.can_see_team(team_id, user.id):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=ERROR_MESSAGES.ACCESS_PROHIBITED)
+    return await Agents.list(user.id, team_id=team_id)
+
+
+@router.post('/')
+async def create_agent(form_data: AgentForm, user=Depends(get_verified_user)):
+    if form_data.team_id and not await Teams.is_team_owner(form_data.team_id, user.id):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=ERROR_MESSAGES.ACCESS_PROHIBITED)
+    if form_data.visibility == 'team' and not form_data.team_id:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Team visibility requires team_id.')
+    return await Agents.create(form_data, user.id)
+
+
+@router.get('/id/{agent_id}')
+async def get_agent(agent_id: str, user=Depends(get_verified_user)):
+    agent = await Agents.get(agent_id)
+    if not agent or agent.status == 'archived':
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=ERROR_MESSAGES.NOT_FOUND)
+    if agent.user_id != user.id and agent.visibility != 'public':
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=ERROR_MESSAGES.ACCESS_PROHIBITED)
+    return agent
+
+
+@router.post('/id/{agent_id}/update')
+async def update_agent(agent_id: str, form_data: AgentForm, user=Depends(get_verified_user)):
+    agent = await Agents.update(agent_id, form_data, user.id)
+    if not agent:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=ERROR_MESSAGES.NOT_FOUND)
+    return agent
+
+
+@router.post('/id/{agent_id}/status')
+async def set_agent_status(agent_id: str, status_value: str = Query(..., alias='status'), user=Depends(get_verified_user)):
+    if status_value not in ('active', 'disabled', 'archived'):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Invalid status.')
+    if not await Agents.set_status(agent_id, status_value, user.id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=ERROR_MESSAGES.NOT_FOUND)
+    return {'status': status_value}
+
+
+@router.delete('/id/{agent_id}/delete')
+async def delete_agent(agent_id: str, user=Depends(get_verified_user)):
+    if not await Agents.delete(agent_id, user.id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=ERROR_MESSAGES.NOT_FOUND)
+    return True
+
+
+@router.get('/id/{agent_id}/versions')
+async def list_agent_versions(agent_id: str, user=Depends(get_verified_user)):
+    agent = await Agents.get(agent_id)
+    if not agent or (agent.user_id != user.id and agent.visibility != 'public'):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=ERROR_MESSAGES.NOT_FOUND)
+    return await Agents.list_versions(agent_id)
+
+
+@router.get('/id/{agent_id}/executions')
+async def list_agent_executions(agent_id: str, limit: int = Query(50, ge=1, le=200), user=Depends(get_verified_user)):
+    agent = await Agents.get(agent_id)
+    if not agent or (agent.user_id != user.id and agent.visibility != 'public'):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=ERROR_MESSAGES.NOT_FOUND)
+    return await Agents.list_executions(agent_id, limit=limit)
+
+
+@router.post('/id/{agent_id}/execute')
+async def execute_agent(agent_id: str, user=Depends(get_verified_user)):
+    """Start an agent run: creates an execution record and a chat seeded with the agent's
+    instructions, model, tools and knowledge bindings. The user continues in the normal chat UI;
+    the agent's guardrails (max_steps, cost cap) are recorded on the execution."""
+    agent = await Agents.get(agent_id)
+    if not agent or agent.status != 'active':
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=ERROR_MESSAGES.NOT_FOUND)
+    if agent.user_id != user.id and agent.visibility != 'public':
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=ERROR_MESSAGES.ACCESS_PROHIBITED)
+
+    execution = await Agents.record_execution(agent.id, user.id)
+
+    chat_id = str(uuid.uuid4())
+    chat = {
+        'history': {'messages': {}, 'currentId': None},
+        'messages': [],
+        'models': [agent.model_id] if agent.model_id else [],
+        'params': {},
+        'agent': {
+            'id': agent.id,
+            'name': agent.name,
+            'instructions': agent.instructions,
+            'tools': agent.tools,
+            'knowledge_ids': agent.knowledge_ids,
+            'skill_ids': agent.skill_ids,
+            'max_steps': agent.max_steps,
+            'max_cost_micros': agent.max_cost_micros,
+            'execution_id': execution.id,
+        },
+    }
+    created = await Chats.insert_new_chat(chat_id, user.id, ChatForm(chat=chat))
+    if not created:
+        await Agents.finish_execution(execution.id, 'failed', error='chat_creation_failed')
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail='Failed to create agent chat.')
+
+    # executions.chat_id is set post-hoc; finish_execution marks terminal states when the runner reports back.
+    return {'execution': execution, 'chat_id': chat_id}
