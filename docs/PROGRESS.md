@@ -15,3 +15,10 @@ Phase 1 — Hazarus design tokens + branding foundation (plan: `docs/superpowers
 | 2026-12-20 | Agent Studio + Marketplace + Billing: backend modules, migration, frontend pages | `5e3b2d0`, `5152d68` | /api/v1/agents, /marketplace, /billing; /workspace/agents, /marketplace, /billing routes |
 | 2026-12-20 | Prod compose + security/tenancy/deployment docs | this commit | docker-compose.prod.yaml, SECURITY_ARCHITECTURE, THREAT_MODEL, MULTI_TENANCY, DEPLOYMENT_GUIDE |
 | 2026-12-20 | Backend runtime verification + fixes | this commit | hazarus-backend-test slim image: app boots, migration b7e4a9c2f1d8 OK, agents/billing/marketplace smoke-tested; fixed metadata reserved name, list-shadowing annotation bug, admin-check, install idempotency |
+| 2026-12-20 | Usage metering wired (chat + agent_execution) | `335d56d` | log_model_usage choke point; verified agent_execution:1 in usage summary |
+| 2026-12-20 | Plan quota enforcement (chat + agent_execution) | `4a96fa1` | Billing.check_quota, 429s, 6 pytest cases; plans seeded at startup; live-verified 429 |
+| 2026-12-20 | Marketplace admin review queue | `91b3393` | GET /admin/review-queue + Review queue UI; verified pending→approve→install |
+| 2026-12-20 | MCP Hub page /workspace/mcp | `97bc57e` | Server list, tool discovery, admin connection test via /configs/connectors/verify |
+| 2026-12-20 | Nav/route fixes: marketplace+billing → /workspace/*, permission gate fix | `8cd45ce` | Pages reachable in sidebar; non-admin permission bug fixed |
+| 2026-12-20 | Agent execution lifecycle + max_steps guardrail | `50d60bb` | Executions finalize on chat completion/failure; 429 at step cap; live-verified |
+| 2026-12-20 | Quota coverage: api_call metering + storage_mb enforcement | `3f92096` | API-key auth metering; storage cap at upload; 7 pytest cases pass |
