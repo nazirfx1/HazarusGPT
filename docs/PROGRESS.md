@@ -14,3 +14,4 @@ Phase 1 — Hazarus design tokens + branding foundation (plan: `docs/superpowers
 | 2026-12-20 | i18n rebrand sweep (213 files, all locales + backend) | `0439f19` | All user-facing "Open WebUI" strings → "Hazarus" |
 | 2026-12-20 | Agent Studio + Marketplace + Billing: backend modules, migration, frontend pages | `5e3b2d0`, `5152d68` | /api/v1/agents, /marketplace, /billing; /workspace/agents, /marketplace, /billing routes |
 | 2026-12-20 | Prod compose + security/tenancy/deployment docs | this commit | docker-compose.prod.yaml, SECURITY_ARCHITECTURE, THREAT_MODEL, MULTI_TENANCY, DEPLOYMENT_GUIDE |
+| 2026-12-20 | Backend runtime verification + fixes | this commit | hazarus-backend-test slim image: app boots, migration b7e4a9c2f1d8 OK, agents/billing/marketplace smoke-tested; fixed metadata reserved name, list-shadowing annotation bug, admin-check, install idempotency |

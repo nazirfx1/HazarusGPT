@@ -27,6 +27,10 @@ RUN --mount=from=ghcr.io/astral-sh/uv:0.12.10,source=/uv,target=/bin/uv \
     uv pip install --system --no-deps --require-hashes -r requirements-slim.lock --no-cache-dir
 
 COPY backend/ .
+# env.py resolves CHANGELOG.md/package.json from BASE_DIR (parent of backend dir)
+COPY CHANGELOG.md package.json /app/
+# config.py falls back to BASE_DIR/static/static for frontend assets
+COPY static/ /app/static/
 
 RUN mkdir -p /app/backend/data
 
