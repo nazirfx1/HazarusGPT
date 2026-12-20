@@ -37,7 +37,7 @@ async def set_my_subscription(form_data: SubscriptionForm, user=Depends(get_veri
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=ERROR_MESSAGES.ACCESS_PROHIBITED)
     elif owner_type != 'user' or owner_id != user.id:
         # Managing someone else's personal subscription requires admin.
-        await get_admin_user(user)
+        get_admin_user(user)
 
     plan = await Billing.get_plan(form_data.plan_id)
     if not plan:
@@ -53,10 +53,9 @@ async def get_my_usage(
     user=Depends(get_verified_user),
 ):
     sub = await Billing.get_subscription('user', user.id)
-    owner_id = user.id if sub else f'user:{user.id}'
     return {
         'subscription': sub,
-        'usage': await Billing.usage_summary('user', owner_id, days=days),
+        'usage': await Billing.usage_summary('user', user.id, days=days),
     }
 
 
@@ -80,10 +79,10 @@ async def record_usage(form_data: UsageEventForm, user=Depends(get_verified_user
         if not await Teams.is_team_owner(owner_id, user.id):
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=ERROR_MESSAGES.ACCESS_PROHIBITED)
     elif owner_id != user.id:
-        await get_admin_user(user)
+        get_admin_user(user)
 
     form_data.owner_id = owner_id
-    event = await Billing.record_usage(form_data)
+    event = await Billing.record_usage(form_data, actor_id=user.id)
     if event is None:
         # Idempotent replay — return success without duplicating.
         return {'status': 'duplicate'}

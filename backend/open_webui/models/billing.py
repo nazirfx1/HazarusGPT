@@ -217,7 +217,7 @@ class BillingTable:
                 await db.execute(
                     select(Subscription).where(
                         Subscription.owner_type == form.owner_type,
-                        Subscription.owner_id == form.owner_id or '',
+                        Subscription.owner_id == (form.owner_id or ''),
                         Subscription.status.in_(['trialing', 'active', 'past_due']),
                     )
                 )
@@ -250,7 +250,9 @@ class BillingTable:
             await db.refresh(row)
             return self._to_subscription_model(row)
 
-    async def record_usage(self, form: UsageEventForm, db: AsyncSession | None = None) -> Optional[UsageEventModel]:
+    async def record_usage(
+        self, form: UsageEventForm, actor_id: Optional[str] = None, db: AsyncSession | None = None
+    ) -> Optional[UsageEventModel]:
         """Record a usage event. Idempotent via idempotency_key — returns None on duplicate."""
         async with get_async_db_context(db) as db:
             if form.idempotency_key:
@@ -261,7 +263,7 @@ class BillingTable:
                 id=str(uuid.uuid4()),
                 owner_type=form.owner_type,
                 owner_id=form.owner_id or '',
-                user_id=None,  # caller sets via update if needed
+                user_id=actor_id,
                 resource=form.resource,
                 units=str(form.units),
                 cost_micros=str(form.cost_micros),
