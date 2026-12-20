@@ -81,7 +81,8 @@ class UsageEvent(Base):
     # Provider cost in micro-units (1e-6 of currency unit) — kept separate from customer charges.
     cost_micros = Column(Text, nullable=False, default='0')
     model = Column(Text, nullable=True)
-    metadata = Column(Text, nullable=True)  # JSON
+    # 'metadata' is reserved by SQLAlchemy declarative — map attribute 'meta' to the DB column.
+    meta = Column('metadata', Text, nullable=True)
     # Idempotency key for billing events — retries must not double-count.
     idempotency_key = Column(Text, nullable=True, unique=True)
     created_at = Column(BigInteger, nullable=False)
@@ -268,7 +269,7 @@ class BillingTable:
                 units=str(form.units),
                 cost_micros=str(form.cost_micros),
                 model=form.model,
-                metadata=json.dumps(form.metadata) if form.metadata else None,
+                meta=json.dumps(form.metadata) if form.metadata else None,
                 idempotency_key=form.idempotency_key,
                 created_at=int(time.time()),
             )
