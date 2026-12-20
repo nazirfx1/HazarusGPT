@@ -11,3 +11,6 @@ Phase 0 complete pending: (a) user licensing decision, (b) two capability spikes
 
 ## Next
 Phase 1 — Hazarus design tokens + branding foundation (plan: `docs/superpowers/plans/2026-12-20-hazarus-aie-phase1.md`).
+| 2026-12-20 | i18n rebrand sweep (213 files, all locales + backend) | `0439f19` | All user-facing "Open WebUI" strings → "Hazarus" |
+| 2026-12-20 | Agent Studio + Marketplace + Billing: backend modules, migration, frontend pages | `5e3b2d0`, `5152d68` | /api/v1/agents, /marketplace, /billing; /workspace/agents, /marketplace, /billing routes |
+| 2026-12-20 | Prod compose + security/tenancy/deployment docs | this commit | docker-compose.prod.yaml, SECURITY_ARCHITECTURE, THREAT_MODEL, MULTI_TENANCY, DEPLOYMENT_GUIDE |
