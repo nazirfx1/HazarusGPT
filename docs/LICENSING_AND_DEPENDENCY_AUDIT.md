@@ -21,7 +21,9 @@ The directive requires "complete Hazarus visual identity — never leave acciden
 
 **Decision recorded in `ARCHITECTURAL_DECISIONS.md` (ADR-001):** proceed with Hazarus module development on branch `Dev` in the dev environment, keep Open WebUI attribution intact until licensing is resolved, and gate all user-facing rebrand removal behind a documented license decision. Internal development and ≤50-user staging deployments are unaffected.
 
-**Action required from user:** contact Open WebUI (https://docs.openwebui.com/license/, /enterprise/) for commercial/white-label terms before any public branded release.
+**UPDATE 2026-12-20:** User confirmed deployment will have **≤50 end users**, satisfying LICENSE §4 exception (i). White-label rebrand (name, logo, favicon, splash, manifests) is permitted and has been applied. Still required: keep copyright/license notices intact; do not exceed 50 end users without a commercial license; re-verify if user count grows.
+
+**Action required from user:** if the platform ever exceeds 50 end users or is offered commercially, obtain an Open WebUI enterprise/commercial license or written permission.
 
 ## 2. Third-party dependencies
 
