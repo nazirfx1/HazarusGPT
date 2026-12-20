@@ -92,3 +92,6 @@ export const setListingStatus = (token: string, id: string, status: string) =>
 
 export const reviewListing = (token: string, id: string, reviewStatus: string) =>
 	request<{ review_status: string }>(token, `/id/${id}/review?review_status=${reviewStatus}`, 'POST');
+
+export const getReviewQueue = (token: string, reviewStatus = 'pending') =>
+	request<MarketplaceListing[]>(token, `/admin/review-queue?review_status=${reviewStatus}`);

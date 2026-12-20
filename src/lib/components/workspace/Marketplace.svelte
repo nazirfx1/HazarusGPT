@@ -5,12 +5,14 @@
 	import { toast } from 'svelte-sonner';
 
 	import { getAccessToken } from '$lib/stores/session';
+	import { user } from '$lib/stores';
 	import {
 		getMarketplaceListings,
 		getMyInstalls,
+		getReviewQueue,
 		installListing,
+		reviewListing,
 		uninstallListing,
-		type MarketplaceInstall,
 		type MarketplaceListing
 	} from '$lib/apis/marketplace';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
@@ -21,7 +23,7 @@
 	const TYPES = ['agent', 'workflow', 'mcp_server', 'knowledge_template', 'model', 'tool', 'skill'];
 
 	let listings: MarketplaceListing[] = [];
-	let installs: MarketplaceInstall[] = [];
+	let reviewQueue: MarketplaceListing[] = [];
 	let installedIds = new Set<string>();
 	let loading = true;
 	let query = '';
@@ -32,15 +34,16 @@
 		loading = true;
 		try {
 			const token = getAccessToken();
-			const [items, mine] = await Promise.all([
+			const [items, mine, queue] = await Promise.all([
 				getMarketplaceListings(token, { q: query || undefined, resource_type: typeFilter || undefined }),
-				getMyInstalls(token).catch(() => [])
+				getMyInstalls(token).catch(() => []),
+				$user?.role === 'admin' ? getReviewQueue(token).catch(() => []) : Promise.resolve([])
 			]);
 			listings = items;
-			installs = mine;
+			reviewQueue = queue;
 			installedIds = new Set(mine.map((i) => i.listing_id));
-		} catch (e: any) {
-			toast.error(e?.toString?.() ?? $i18n.t('Failed to load marketplace.'));
+		} catch (e) {
+			toast.error(typeof e === 'string' ? e : $i18n.t('Failed to load marketplace.'));
 		} finally {
 			loading = false;
 		}
@@ -59,8 +62,21 @@
 				installedIds.add(listing.id);
 				toast.success($i18n.t('Installed.'));
 			}
-		} catch (e: any) {
-			toast.error(e?.toString?.() ?? $i18n.t('Install failed.'));
+		} catch (e) {
+			toast.error(typeof e === 'string' ? e : $i18n.t('Install failed.'));
+		} finally {
+			busyId = null;
+		}
+	}
+
+	async function review(listing: MarketplaceListing, decision: 'approved' | 'rejected') {
+		busyId = listing.id;
+		try {
+			await reviewListing(getAccessToken(), listing.id, decision);
+			toast.success($i18n.t(decision === 'approved' ? 'Listing approved.' : 'Listing rejected.'));
+			await load();
+		} catch (e) {
+			toast.error(typeof e === 'string' ? e : $i18n.t('Review failed.'));
 		} finally {
 			busyId = null;
 		}
@@ -101,6 +117,49 @@
 			/>
 		</div>
 	</div>
+
+	{#if $user?.role === 'admin' && reviewQueue.length > 0}
+		<div class="border-b border-base-200 px-4 py-3 dark:border-base-800 md:px-6">
+			<h2 class="text-sm font-semibold text-base-900 dark:text-base-100">
+				{$i18n.t('Review queue')} ({reviewQueue.length})
+			</h2>
+			<ul class="mt-2 space-y-2">
+				{#each reviewQueue as listing (listing.id)}
+					<li
+						class="flex flex-wrap items-center gap-3 rounded-lg border border-base-200 bg-base-0 px-3 py-2 dark:border-base-800 dark:bg-base-900"
+					>
+						<div class="min-w-0 flex-1">
+							<span class="truncate text-sm font-medium text-base-900 dark:text-base-100"
+								>{listing.name}</span
+							>
+							<span class="ml-2 text-[11px] text-base-400"
+								>{listing.resource_type.replace('_', ' ')} · v{listing.version}</span
+							>
+							{#if listing.description}
+								<p class="truncate text-xs text-base-500">{listing.description}</p>
+							{/if}
+						</div>
+						<button
+							type="button"
+							class="rounded-lg bg-brand-red px-3 py-1 text-xs font-medium text-white hover:bg-brand-red-deep disabled:opacity-50"
+							disabled={busyId === listing.id}
+							on:click={() => review(listing, 'approved')}
+						>
+							{$i18n.t('Approve')}
+						</button>
+						<button
+							type="button"
+							class="rounded-lg border border-base-300 px-3 py-1 text-xs font-medium text-base-700 hover:bg-base-100 disabled:opacity-50 dark:border-base-700 dark:text-base-200 dark:hover:bg-base-800"
+							disabled={busyId === listing.id}
+							on:click={() => review(listing, 'rejected')}
+						>
+							{$i18n.t('Reject')}
+						</button>
+					</li>
+				{/each}
+			</ul>
+		</div>
+	{/if}
 
 	<div class="mt-4 flex-1 overflow-y-auto px-4 pb-6 md:px-6">
 		{#if loading}
