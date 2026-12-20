@@ -22,3 +22,4 @@ Phase 1 — Hazarus design tokens + branding foundation (plan: `docs/superpowers
 | 2026-12-20 | Nav/route fixes: marketplace+billing → /workspace/*, permission gate fix | `8cd45ce` | Pages reachable in sidebar; non-admin permission bug fixed |
 | 2026-12-20 | Agent execution lifecycle + max_steps guardrail | `50d60bb` | Executions finalize on chat completion/failure; 429 at step cap; live-verified |
 | 2026-12-20 | Quota coverage: api_call metering + storage_mb enforcement | `3f92096` | API-key auth metering; storage cap at upload; 7 pytest cases pass |
+| 2026-12-21 | Agent task execution + per-model usage surfacing | `fa266a6` | /execute accepts task → server-side pipeline run; usage_by_model endpoint + Billing table; eslint clean; live-verified task_queued→failed lifecycle |
