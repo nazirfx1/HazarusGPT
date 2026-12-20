@@ -23,3 +23,4 @@ Phase 1 — Hazarus design tokens + branding foundation (plan: `docs/superpowers
 | 2026-12-20 | Agent execution lifecycle + max_steps guardrail | `50d60bb` | Executions finalize on chat completion/failure; 429 at step cap; live-verified |
 | 2026-12-20 | Quota coverage: api_call metering + storage_mb enforcement | `3f92096` | API-key auth metering; storage cap at upload; 7 pytest cases pass |
 | 2026-12-21 | Agent task execution + per-model usage surfacing | `fa266a6` | /execute accepts task → server-side pipeline run; usage_by_model endpoint + Billing table; eslint clean; live-verified task_queued→failed lifecycle |
+| 2026-12-21 | MCP Hub depth + marketplace cloning + team billing + org analytics | `10595f4` | credential vault (Fernet), MCP audit log, per-tool toggles, install resource cloning, team-scoped subscriptions, mcp_call/workflow_execution metering, admin usage analytics; migration d1e2f3a4b5c6; 14 pytest pass; live-verified |
