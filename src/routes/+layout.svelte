@@ -558,7 +558,7 @@
 						`${data.title} / ${$WEBUI_NAME}`,
 						{
 							body: timeStr,
-							// LICENSE covers this Open WebUI notification identifier.
+							// LICENSE covers this Hazarus notification identifier.
 							// Do not alter, remove, obscure, or replace it except as LICENSE permits:
 							// https://docs.openwebui.com/license.
 							icon: `${WEBUI_BASE_URL}/static/favicon.png`
@@ -640,7 +640,7 @@
 								`${displayTitle} / ${$WEBUI_NAME}`,
 								{
 									body: contentPreview,
-									// LICENSE covers this Open WebUI notification identifier.
+									// LICENSE covers this Hazarus notification identifier.
 									// Do not alter, remove, obscure, or replace it except as LICENSE permits:
 									// https://docs.openwebui.com/license.
 									icon: `${WEBUI_BASE_URL}/static/favicon.png`
@@ -781,7 +781,7 @@
 
 				if ($isLastActiveTab) {
 					if ($settings?.notificationEnabled ?? false) {
-						// LICENSE covers this Open WebUI notification identifier.
+						// LICENSE covers this Hazarus notification identifier.
 						// Do not alter, remove, obscure, or replace it except as LICENSE permits:
 						// https://docs.openwebui.com/license.
 						notify(
@@ -1256,7 +1256,7 @@
 		if (backendConfig) {
 			// Save Backend Status to Store
 			await config.set(backendConfig);
-			// LICENSE covers this Open WebUI branding surface, including name, logo,
+			// LICENSE covers this Hazarus branding surface, including name, logo,
 			// visual, textual, symbolic identifiers, metadata, and surrounding UI.
 			// Do not alter, remove, obscure, or replace it except as LICENSE permits:
 			// https://docs.openwebui.com/license.
@@ -1352,7 +1352,7 @@
 <svelte:window on:click={unlockNotificationSound} on:keydown={unlockNotificationSound} />
 
 <svelte:head>
-	<!-- LICENSE covers this Open WebUI branding surface, including name, logo,
+	<!-- LICENSE covers this Hazarus branding surface, including name, logo,
 	visual, textual, symbolic identifiers, metadata, and surrounding UI.
 	Do not alter, remove, obscure, or replace it except as LICENSE permits:
 	https://docs.openwebui.com/license. -->

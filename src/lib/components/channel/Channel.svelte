@@ -546,7 +546,7 @@
 	}}
 />
 
-<!-- LICENSE covers this Open WebUI browser-title identifier.
+<!-- LICENSE covers this Hazarus browser-title identifier.
 	Do not alter, remove, obscure, or replace it except as LICENSE permits:
 	https://docs.openwebui.com/license. -->
 {#if channel?.type === 'dm'}
@@ -562,10 +562,10 @@
 				} else {
 					return e.name;
 				}
-			}, '')) + ' / Open WebUI'}
+			}, '')) + ' / Hazarus'}
 	/>
 {:else}
-	<PageTitle title={(channel?.name ?? 'Channel') + ' / Open WebUI'} />
+	<PageTitle title={(channel?.name ?? 'Channel') + ' / Hazarus'} />
 {/if}
 
 {#if !channel || messages === null}

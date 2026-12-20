@@ -1091,11 +1091,11 @@
 						</div>
 
 						<div class="text-xs text-base-500">
-							<!-- LICENSE covers this Open WebUI wordmark.
+							<!-- LICENSE covers this Hazarus wordmark.
 						Do not alter, remove, obscure, or replace it except as LICENSE permits:
 						https://docs.openwebui.com/license. -->
 							{$i18n.t(
-								'This knowledge base retrieves from a connected source. Open WebUI can query it, but cannot upload, sync, edit, delete, reset, or reindex its source data.'
+								'This knowledge base retrieves from a connected source. Hazarus can query it, but cannot upload, sync, edit, delete, reset, or reindex its source data.'
 							)}
 						</div>
 
