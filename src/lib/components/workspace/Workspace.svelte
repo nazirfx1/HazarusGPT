@@ -270,6 +270,18 @@
 										{formatCount($workspaceCounts.tools)}
 									</span>
 								</a>
+								<a
+									draggable="false"
+									data-sveltekit-keepfocus
+									aria-current={activeWorkspaceSection === 'mcp' ? 'page' : null}
+									class="min-w-fit px-1 text-sm inline-flex items-center gap-1 {activeWorkspaceSection ===
+									'mcp'
+										? 'text-base-900 dark:text-base-100'
+										: 'text-base-300 dark:text-base-600 hover:text-base-700 dark:hover:text-base-0'} transition select-none"
+									href="/workspace/mcp"
+								>
+									<span>{$i18n.t('MCP')}</span>
+								</a>
 							{/if}
 						</div>
 					</div>
