@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel
 from open_webui.constants import ERROR_MESSAGES
 from open_webui.models.agents import AGENT_TEMPLATES, AgentForm, Agents
-from open_webui.models.billing import Billing, UsageEventForm
+from open_webui.models.billing import Billing
 from open_webui.models.chats import ChatForm, Chats
 from open_webui.models.teams import Teams
 from open_webui.utils.auth import get_verified_user
@@ -162,7 +162,7 @@ async def execute_agent(
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=ERROR_MESSAGES.ACCESS_PROHIBITED)
 
     if user.role != 'admin':
-        allowed, _ = await Billing.check_quota(user.id, 'agent_execution')
+        allowed, _ = await Billing.check_user_quota(user.id, 'agent_execution')
         if not allowed:
             raise HTTPException(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
@@ -198,15 +198,12 @@ async def execute_agent(
     await Agents.attach_chat(execution.id, chat_id)
 
     try:
-        await Billing.record_usage(
-            UsageEventForm(
-                owner_type='user',
-                owner_id=user.id,
-                resource='agent_execution',
-                units=1,
-                model=agent.model_id,
-                metadata={'agent_id': agent.id, 'execution_id': execution.id},
-            )
+        await Billing.record_user_usage(
+            user.id,
+            'agent_execution',
+            units=1,
+            model=agent.model_id,
+            metadata={'agent_id': agent.id, 'execution_id': execution.id},
         )
     except Exception:
         logging.getLogger(__name__).warning('Failed to record agent usage', exc_info=True)

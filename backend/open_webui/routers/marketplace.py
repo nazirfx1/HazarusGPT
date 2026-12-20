@@ -1,4 +1,5 @@
 import logging
+import uuid
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -50,6 +51,83 @@ async def get_listing(listing_id: str, user=Depends(get_verified_user)):
     return listing
 
 
+async def _clone_resource(listing, user_id: str, team_id: Optional[str]) -> str:
+    """Create the installer's own copy of a listing's resource.
+
+    Deep-clones agent, skill and workflow resources into the installer's account
+    (workflows cloned inactive so third-party code never auto-runs). Types without a
+    safe per-user clone (model, tool, mcp_server, knowledge_template) fall back to a
+    shared reference to the original resource id.
+    """
+    resource_type = listing.resource_type
+    resource_id = listing.resource_id
+    try:
+        if resource_type == 'agent':
+            from open_webui.models.agents import AgentForm, Agents
+
+            src = await Agents.get(resource_id)
+            if not src:
+                return resource_id
+            clone = await Agents.create(
+                AgentForm(
+                    name=f'{src.name} (imported)',
+                    description=src.description,
+                    instructions=src.instructions,
+                    model_id=src.model_id,
+                    tools=src.tools,
+                    knowledge_ids=src.knowledge_ids,
+                    skill_ids=src.skill_ids,
+                    max_steps=src.max_steps,
+                    max_cost_micros=src.max_cost_micros,
+                    memory_enabled=src.memory_enabled,
+                    visibility='private',
+                    team_id=team_id,
+                ),
+                user_id,
+            )
+            return clone.id
+
+        if resource_type == 'skill':
+            from open_webui.models.skills import SkillForm, Skills
+
+            src = await Skills.get_skill_by_id(resource_id)
+            if not src or src.content is None:
+                return resource_id
+            clone = await Skills.insert_new_skill(
+                user_id,
+                SkillForm(
+                    id=f'imported-{uuid.uuid4().hex[:12]}',
+                    name=src.name,
+                    description=src.description,
+                    content=src.content,
+                    data=src.data,
+                    meta=src.meta,
+                    is_active=True,
+                ),
+            )
+            return clone.id if clone else resource_id
+
+        if resource_type == 'workflow':
+            from open_webui.models.automations import AutomationData, AutomationForm, Automations
+            from open_webui.utils.automations import schedule_next_run
+
+            src = await Automations.get_by_id(resource_id)
+            if not src:
+                return resource_id
+            form = AutomationForm(
+                name=f'{src.name} (imported)',
+                data=AutomationData(**src.data),
+                meta=src.meta,
+                is_active=False,  # cloned inactive: owner must review and enable
+                expires_at=src.expires_at,
+            )
+            clone = await Automations.insert(user_id, form, await schedule_next_run(form.data.model_dump()))
+            return clone.id
+    except Exception:
+        log.exception('Marketplace clone failed for %s/%s', resource_type, resource_id)
+    return resource_id
+
+
 @router.post('/id/{listing_id}/install')
 async def install_listing(listing_id: str, team_id: Optional[str] = Query(None), user=Depends(get_verified_user)):
     """Install a published listing for the caller (or a team they own)."""
@@ -59,7 +137,11 @@ async def install_listing(listing_id: str, team_id: Optional[str] = Query(None),
     if team_id and not await Teams.is_team_owner(team_id, user.id):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=ERROR_MESSAGES.ACCESS_PROHIBITED)
     installed = await Marketplace.install(listing_id, user_id=user.id, team_id=team_id)
-    return {'installed': installed, 'listing_id': listing_id}
+    installed_resource_id = None
+    if installed:
+        installed_resource_id = await _clone_resource(listing, user.id, team_id)
+        await Marketplace.set_installed_resource(listing_id, user.id, team_id, installed_resource_id)
+    return {'installed': installed, 'listing_id': listing_id, 'installed_resource_id': installed_resource_id}
 
 
 @router.delete('/id/{listing_id}/install')

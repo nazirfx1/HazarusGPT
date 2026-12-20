@@ -153,17 +153,14 @@ def _schedule_billing_usage(user: UserModel, model_id: str, usage: Dict) -> None
 
     async def _record() -> None:
         try:
-            from open_webui.models.billing import Billing, UsageEventForm
+            from open_webui.models.billing import Billing
 
-            await Billing.record_usage(
-                UsageEventForm(
-                    owner_type='user',
-                    owner_id=user.id,
-                    resource='chat',
-                    units=1,
-                    model=model_id or None,
-                    metadata={'tokens': usage} if usage else None,
-                )
+            await Billing.record_user_usage(
+                user.id,
+                'chat',
+                units=1,
+                model=model_id or None,
+                metadata={'tokens': usage} if usage else None,
             )
         except Exception as e:
             logger.debug('Billing usage record failed: {}', e)

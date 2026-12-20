@@ -192,6 +192,16 @@ async def build_tool_server_headers(
         for key, value in (await get_custom_headers(connection_headers, user, metadata)).items():
             headers['Authorization' if key.lower() == 'authorization' else key] = value
 
+    # Credential vault: a connection may reference a stored secret via config.credential_id.
+    credential_id = (connection.get('config') or {}).get('credential_id')
+    if credential_id:
+        try:
+            from open_webui.models.mcp_hub import McpHub
+
+            headers.update(await McpHub.credential_headers(credential_id))
+        except Exception:
+            log.debug('MCP credential resolution failed for %s', credential_id, exc_info=True)
+
     # Add user info headers if enabled
     if ENABLE_FORWARD_USER_INFO_HEADERS and user:
         headers = include_user_info_headers(headers, user)
@@ -328,18 +338,76 @@ async def find_tool(request, user, path: str, extra_params: dict, builtins: dict
     return None, None
 
 
+def _schedule_mcp_call_record(
+    user, server_id: str, tool_name: str, status: str, error: Optional[str], started: float
+) -> None:
+    """Fire-and-forget: MCP audit event + billing usage for one tool call."""
+
+    async def _run() -> None:
+        try:
+            from open_webui.models.mcp_hub import McpHub
+
+            await McpHub.record_audit(
+                user.id if user else None,
+                server_id,
+                tool_name,
+                status,
+                error,
+                int((time.monotonic() - started) * 1000),
+            )
+        except Exception:
+            pass
+        if status == 'ok':
+            try:
+                from open_webui.models.billing import Billing
+
+                await Billing.record_user_usage(user.id, 'mcp_call', units=1)
+            except Exception:
+                pass
+
+    try:
+        asyncio.get_running_loop().create_task(_run())
+    except RuntimeError:
+        pass
+
+
 async def call_tool_source(request, user, source: dict, arguments: dict, extra_params: dict, builtins: dict):
     """Call a tool saved by `find_tool`, as this user. Returns JSON values."""
     name = source['name']
     if source['type'] == 'mcp':
-        connected = await connect_mcp_server(request, source['server_id'], user, extra_params)
-        if not connected:
-            raise ValueError(f'MCP server {source["server_id"]} is not available.')
-        client, _ = connected
+        server_id = source['server_id']
+        from open_webui.models.mcp_hub import McpHub
+
+        if not await McpHub.is_tool_enabled(user.id, server_id, name):
+            raise ValueError(f'MCP tool "{name}" is disabled for your account.')
+        if user.role != 'admin':
+            try:
+                from open_webui.models.billing import Billing
+
+                allowed, _ = await Billing.check_user_quota(user.id, 'mcp_call')
+                if not allowed:
+                    raise ValueError('Daily MCP call quota exceeded for your plan.')
+            except ValueError:
+                raise
+            except Exception:
+                pass
+
+        started = time.monotonic()
+        call_status, call_error = 'ok', None
         try:
-            raw = await client.call_tool_raw(name, arguments)
+            connected = await connect_mcp_server(request, server_id, user, extra_params)
+            if not connected:
+                raise ValueError(f'MCP server {server_id} is not available.')
+            client, _ = connected
+            try:
+                raw = await client.call_tool_raw(name, arguments)
+            finally:
+                await client.disconnect()
+        except Exception as e:
+            call_status, call_error = 'error', str(e)
+            raise
         finally:
-            await client.disconnect()
+            _schedule_mcp_call_record(user, server_id, name, call_status, call_error, started)
         texts = [item['text'] for item in raw.get('content', []) if item.get('type') == 'text']
         if raw.get('isError'):
             raise ValueError('\n'.join(texts) or 'The MCP tool returned an error.')

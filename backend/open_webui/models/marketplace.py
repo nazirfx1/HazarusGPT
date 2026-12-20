@@ -218,6 +218,21 @@ class MarketplaceTable:
             await db.commit()
             return True
 
+    async def set_installed_resource(
+        self, listing_id: str, user_id: str, team_id: Optional[str], installed_resource_id: str, db: AsyncSession | None = None
+    ) -> bool:
+        async with get_async_db_context(db) as db:
+            conds = [
+                MarketplaceInstall.listing_id == listing_id,
+                MarketplaceInstall.user_id == user_id,
+                MarketplaceInstall.team_id == team_id if team_id else MarketplaceInstall.team_id.is_(None),
+            ]
+            result = await db.execute(
+                MarketplaceInstall.__table__.update().where(and_(*conds)).values(installed_resource_id=installed_resource_id)
+            )
+            await db.commit()
+            return result.rowcount > 0
+
     async def uninstall(self, listing_id: str, user_id: str, team_id: Optional[str] = None, db: AsyncSession | None = None) -> bool:
         async with get_async_db_context(db) as db:
             conds = [MarketplaceInstall.listing_id == listing_id, MarketplaceInstall.user_id == user_id]

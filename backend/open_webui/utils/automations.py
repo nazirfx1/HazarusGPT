@@ -460,6 +460,14 @@ async def _execute_automation(
             await _record_run(request, automation.id, 'error', error=error, actor=user)
             return
 
+        # Meter the run against the owner's billing plan (fire-and-forget safe).
+        try:
+            from open_webui.models.billing import Billing
+
+            await Billing.record_user_usage(user.id, 'workflow_execution', units=1)
+        except Exception:
+            pass
+
         action = automation.data['action']
         model_id = action['model_id']
         try:

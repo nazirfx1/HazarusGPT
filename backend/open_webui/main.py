@@ -186,6 +186,7 @@ from open_webui.routers import (
     machines,
     marketplace,
     mcp,
+    mcp_hub,
     memories,
     mfa,
     models,
@@ -859,6 +860,7 @@ app.include_router(automations.router, prefix='/api/v1/automations', tags=['auto
 app.include_router(agents.router, prefix='/api/v1/agents', tags=['agents'])
 app.include_router(billing.router, prefix='/api/v1/billing', tags=['billing'])
 app.include_router(marketplace.router, prefix='/api/v1/marketplace', tags=['marketplace'])
+app.include_router(mcp_hub.router, prefix='/api/v1/mcp-hub', tags=['mcp-hub'])
 app.include_router(calendar.router, prefix='/api/v1/calendars', tags=['calendars'])
 
 # SCIM 2.0 API for identity management
@@ -1111,7 +1113,7 @@ async def chat_completion(
     user=Depends(get_verified_user),
 ):
     if user.role != 'admin':
-        allowed, _ = await Billing.check_quota(user.id, 'chat')
+        allowed, _ = await Billing.check_user_quota(user.id, 'chat')
         if not allowed:
             raise HTTPException(
                 status_code=429, detail='Daily chat quota exceeded for your plan. Upgrade or try again tomorrow.'

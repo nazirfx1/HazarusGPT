@@ -5,7 +5,10 @@
 	import { toast } from 'svelte-sonner';
 
 	import { getAccessToken } from '$lib/stores/session';
+	import { user } from '$lib/stores';
 	import {
+		getAdminUsage,
+		getAdminUsageRollup,
 		getBillingPlans,
 		getMySubscription,
 		getMyUsage,
@@ -13,7 +16,9 @@
 		setMySubscription,
 		type BillingPlan,
 		type ModelUsage,
-		type Subscription
+		type Subscription,
+		type UsageEventRow,
+		type UsageRollupRow
 	} from '$lib/apis/billing';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import Spinner from '$lib/components/common/Spinner.svelte';
@@ -25,6 +30,12 @@
 	let currentPlan: BillingPlan | null = null;
 	let usage: Record<string, number> = {};
 	let usageByModel: ModelUsage[] = [];
+	let adminEvents: UsageEventRow[] = [];
+	let adminRollup: UsageRollupRow[] = [];
+	let adminOwnerType = '';
+	let adminResource = '';
+	let adminDays = 30;
+	let adminLoading = false;
 	let loading = true;
 	let changing = false;
 
@@ -55,7 +66,33 @@
 		} finally {
 			loading = false;
 		}
+		loadAdminUsage();
 	}
+
+	async function loadAdminUsage() {
+		if ($user?.role !== 'admin') return;
+		adminLoading = true;
+		try {
+			const token = getAccessToken();
+			const [events, rollup] = await Promise.all([
+				getAdminUsage(token, {
+					owner_type: adminOwnerType || undefined,
+					resource: adminResource || undefined,
+					days: adminDays
+				}),
+				getAdminUsageRollup(token, adminDays)
+			]);
+			adminEvents = events.events.slice(0, 100);
+			adminRollup = rollup.rollup;
+		} catch {
+			// admin analytics are best-effort
+		} finally {
+			adminLoading = false;
+		}
+	}
+
+	const isAdmin = () => $user?.role === 'admin';
+	const fmtTime = (ts: number) => new Date(ts * 1000).toLocaleString();
 
 	async function choose(plan: BillingPlan) {
 		if (plan.id === subscription?.plan_id) return;
@@ -180,6 +217,92 @@
 			<p class="mt-4 text-center text-xs text-base-400 dark:text-base-500">
 				{$i18n.t('Payment processing is not yet connected — plan changes are recorded for billing integration.')}
 			</p>
+
+			{#if isAdmin()}
+				<section class="mt-8">
+					<h2 class="text-sm font-semibold text-base-900 dark:text-base-100">
+						{$i18n.t('Organization analytics')}
+					</h2>
+					<div class="mt-2 flex flex-wrap items-center gap-2">
+						<select
+							bind:value={adminOwnerType}
+							on:change={loadAdminUsage}
+							class="rounded-lg border border-base-300 bg-base-0 px-2 py-1 text-xs dark:border-base-700 dark:bg-base-900"
+						>
+							<option value="">{$i18n.t('All owners')}</option>
+							<option value="user">{$i18n.t('Users')}</option>
+							<option value="team">{$i18n.t('Teams')}</option>
+						</select>
+						<select
+							bind:value={adminResource}
+							on:change={loadAdminUsage}
+							class="rounded-lg border border-base-300 bg-base-0 px-2 py-1 text-xs dark:border-base-700 dark:bg-base-900"
+						>
+							<option value="">{$i18n.t('All resources')}</option>
+							{#each ['chat', 'agent_execution', 'workflow_execution', 'mcp_call', 'api_call', 'storage_mb'] as r (r)}
+								<option value={r}>{r.replace(/_/g, ' ')}</option>
+							{/each}
+						</select>
+						<select
+							bind:value={adminDays}
+							on:change={loadAdminUsage}
+							class="rounded-lg border border-base-300 bg-base-0 px-2 py-1 text-xs dark:border-base-700 dark:bg-base-900"
+						>
+							{#each [7, 30, 90] as d (d)}
+								<option value={d}>{d}d</option>
+							{/each}
+						</select>
+					</div>
+
+					{#if adminRollup.length > 0}
+						<div class="mt-3 overflow-x-auto rounded-xl border border-base-200 dark:border-base-800">
+							<table class="w-full text-left text-xs">
+								<thead class="bg-base-50 text-base-500 dark:bg-base-900 dark:text-base-400">
+									<tr>
+										<th class="px-3 py-1.5 font-medium">{$i18n.t('Owner')}</th>
+										<th class="px-3 py-1.5 font-medium">{$i18n.t('Type')}</th>
+										<th class="px-3 py-1.5 font-medium">{$i18n.t('Resource')}</th>
+										<th class="px-3 py-1.5 text-end font-medium">{$i18n.t('Units')}</th>
+									</tr>
+								</thead>
+								<tbody class="divide-y divide-base-100 dark:divide-base-800">
+									{#each adminRollup.slice(0, 25) as row, i (i)}
+										<tr>
+											<td class="max-w-40 truncate px-3 py-1.5">{row.owner_id}</td>
+											<td class="px-3 py-1.5">{row.owner_type}</td>
+											<td class="px-3 py-1.5">{row.resource.replace(/_/g, ' ')}</td>
+											<td class="px-3 py-1.5 text-end font-medium">{row.units.toLocaleString()}</td>
+										</tr>
+									{/each}
+								</tbody>
+							</table>
+						</div>
+					{/if}
+
+					{#if adminEvents.length > 0}
+						<h3 class="mt-4 text-xs font-semibold text-base-500">{$i18n.t('Recent events')}</h3>
+						<div class="mt-1 max-h-72 overflow-y-auto rounded-xl border border-base-200 dark:border-base-800">
+							<table class="w-full text-left text-xs">
+								<tbody class="divide-y divide-base-100 dark:divide-base-800">
+									{#each adminEvents as event (event.id)}
+										<tr>
+											<td class="whitespace-nowrap px-3 py-1.5 text-base-500"
+												>{fmtTime(event.created_at)}</td
+											>
+											<td class="max-w-32 truncate px-3 py-1.5">{event.owner_id}</td>
+											<td class="px-3 py-1.5">{event.resource.replace(/_/g, ' ')}</td>
+											<td class="max-w-40 truncate px-3 py-1.5">{event.model ?? '—'}</td>
+											<td class="px-3 py-1.5 text-end">{event.units}</td>
+										</tr>
+									{/each}
+								</tbody>
+							</table>
+						</div>
+					{:else if !adminLoading}
+						<p class="mt-3 text-xs text-base-400">{$i18n.t('No usage events in this window.')}</p>
+					{/if}
+				</section>
+			{/if}
 		{/if}
 	</div>
 </div>
