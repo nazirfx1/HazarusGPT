@@ -76,6 +76,41 @@ export const getTeamUsage = (token: string, teamId: string, days = 30) =>
 		token,
 		`/team/${teamId}/usage?days=${days}`
 	);
+export type UsageEventRow = {
+	id: string;
+	owner_type: string;
+	owner_id: string;
+	user_id: string | null;
+	resource: string;
+	units: number;
+	cost_micros: number;
+	model: string | null;
+	created_at: number;
+};
+
+export type UsageRollupRow = {
+	owner_type: string;
+	owner_id: string;
+	resource: string;
+	units: number;
+	cost_micros: number;
+};
+
+export const getAdminUsage = (
+	token: string,
+	filters: { owner_type?: string; owner_id?: string; resource?: string; days?: number } = {}
+) => {
+	const params = new URLSearchParams();
+	if (filters.owner_type) params.set('owner_type', filters.owner_type);
+	if (filters.owner_id) params.set('owner_id', filters.owner_id);
+	if (filters.resource) params.set('resource', filters.resource);
+	params.set('days', String(filters.days ?? 30));
+	return request<{ events: UsageEventRow[] }>(token, `/admin/usage?${params}`);
+};
+
+export const getAdminUsageRollup = (token: string, days = 30) =>
+	request<{ rollup: UsageRollupRow[] }>(token, `/admin/usage/rollup?days=${days}`);
+
 export const recordUsage = (
 	token: string,
 	form: {

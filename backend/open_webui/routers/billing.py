@@ -80,6 +80,24 @@ async def get_team_usage(team_id: str, days: int = Query(30, ge=1, le=365), user
     }
 
 
+@router.get('/admin/usage')
+async def admin_usage(
+    owner_type: str | None = Query(None),
+    owner_id: str | None = Query(None),
+    resource: str | None = Query(None),
+    days: int = Query(30, ge=1, le=365),
+    user=Depends(get_admin_user),
+):
+    """Admin analytics: usage events filterable by owner (user/team) and resource."""
+    return {'events': await Billing.admin_usage(owner_type, owner_id, resource, days=days)}
+
+
+@router.get('/admin/usage/rollup')
+async def admin_usage_rollup(days: int = Query(30, ge=1, le=365), user=Depends(get_admin_user)):
+    """Admin analytics: usage totals grouped by owner and resource."""
+    return {'rollup': await Billing.usage_rollup(days=days)}
+
+
 @router.post('/usage')
 async def record_usage(form_data: UsageEventForm, user=Depends(get_verified_user)):
     """Internal metering endpoint. Non-admins may only record usage for themselves."""

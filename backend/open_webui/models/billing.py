@@ -334,17 +334,129 @@ class BillingTable:
                     pass
         return sorted(agg.values(), key=lambda e: -e['units'])
 
+    async def resolve_owner(self, user_id: str, db: AsyncSession | None = None) -> tuple[str, str]:
+        """Billing owner for a user: their personal subscription wins; otherwise the first
+        team they belong to that has a subscription; otherwise the user on the free plan."""
+        async with get_async_db_context(db) as db:
+            if await self.get_subscription('user', user_id, db):
+                return 'user', user_id
+            from open_webui.models.teams import Teams
+
+            for team_id in sorted(await Teams.get_team_ids_by_member_id(user_id, db=db)):
+                if await self.get_subscription('team', team_id, db):
+                    return 'team', team_id
+            return 'user', user_id
+
+    async def check_user_quota(
+        self, user_id: str, resource: str, window_seconds: int = 86400, db: AsyncSession | None = None
+    ) -> tuple[bool, Optional[int]]:
+        """Quota check against the user's effective billing owner (personal → team → free)."""
+        owner_type, owner_id = await self.resolve_owner(user_id, db)
+        return await self.check_quota(owner_id, resource, window_seconds=window_seconds, owner_type=owner_type, db=db)
+
+    async def record_user_usage(
+        self,
+        user_id: str,
+        resource: UsageResource,
+        units: int = 1,
+        model: Optional[str] = None,
+        metadata: Optional[dict] = None,
+        db: AsyncSession | None = None,
+    ) -> Optional[UsageEventModel]:
+        """Record usage against the user's effective billing owner."""
+        owner_type, owner_id = await self.resolve_owner(user_id, db)
+        return await self.record_usage(
+            UsageEventForm(
+                owner_type=owner_type,
+                owner_id=owner_id,
+                resource=resource,
+                units=units,
+                model=model,
+                metadata=metadata,
+            ),
+            actor_id=user_id,
+            db=db,
+        )
+
+    async def admin_usage(
+        self,
+        owner_type: Optional[str] = None,
+        owner_id: Optional[str] = None,
+        resource: Optional[str] = None,
+        days: int = 30,
+        limit: int = 500,
+        db: AsyncSession | None = None,
+    ) -> list[dict]:
+        """Admin analytics: raw usage events with optional owner/resource filters."""
+        since = int(time.time()) - days * 86400
+        async with get_async_db_context(db) as db:
+            stmt = select(UsageEvent).where(UsageEvent.created_at >= since)
+            if owner_type:
+                stmt = stmt.where(UsageEvent.owner_type == owner_type)
+            if owner_id:
+                stmt = stmt.where(UsageEvent.owner_id == owner_id)
+            if resource:
+                stmt = stmt.where(UsageEvent.resource == resource)
+            rows = (await db.execute(stmt.order_by(UsageEvent.created_at.desc()).limit(limit))).scalars().all()
+            return [
+                {
+                    'id': r.id,
+                    'owner_type': r.owner_type,
+                    'owner_id': r.owner_id,
+                    'user_id': r.user_id,
+                    'resource': r.resource,
+                    'units': int(r.units or 0),
+                    'cost_micros': int(r.cost_micros or 0),
+                    'model': r.model,
+                    'created_at': r.created_at,
+                }
+                for r in rows
+            ]
+
+    async def usage_rollup(self, days: int = 30, db: AsyncSession | None = None) -> list[dict]:
+        """Org analytics: usage totals grouped by owner and resource."""
+        since = int(time.time()) - days * 86400
+        async with get_async_db_context(db) as db:
+            rows = (
+                await db.execute(
+                    select(
+                        UsageEvent.owner_type,
+                        UsageEvent.owner_id,
+                        UsageEvent.resource,
+                        func.coalesce(func.sum(cast(UsageEvent.units, Integer)), 0),
+                        func.coalesce(func.sum(cast(UsageEvent.cost_micros, Integer)), 0),
+                    )
+                    .where(UsageEvent.created_at >= since)
+                    .group_by(UsageEvent.owner_type, UsageEvent.owner_id, UsageEvent.resource)
+                )
+            ).all()
+            return [
+                {
+                    'owner_type': r[0],
+                    'owner_id': r[1],
+                    'resource': r[2],
+                    'units': int(r[3] or 0),
+                    'cost_micros': int(r[4] or 0),
+                }
+                for r in rows
+            ]
+
     async def check_quota(
-        self, owner_id: str, resource: str, window_seconds: int = 86400, db: AsyncSession | None = None
+        self,
+        owner_id: str,
+        resource: str,
+        window_seconds: int = 86400,
+        owner_type: str = 'user',
+        db: AsyncSession | None = None,
     ) -> tuple[bool, Optional[int]]:
         """Check whether `owner_id` may consume `resource` now.
 
         Returns (allowed, remaining). remaining is None when unlimited.
-        Users without a subscription are evaluated against the 'free' plan.
+        Owners without a subscription are evaluated against the 'free' plan.
         Quota keys are per-day; the window is a rolling `window_seconds`.
         """
         async with get_async_db_context(db) as db:
-            sub = await self.get_subscription('user', owner_id, db)
+            sub = await self.get_subscription(owner_type, owner_id, db)
             plan_id = sub.plan_id if sub else 'free'
             plan = await self.get_plan(plan_id, db) or await self.get_plan('free', db)
 
@@ -361,7 +473,7 @@ class BillingTable:
             since = int(time.time()) - window_seconds
             used = await db.scalar(
                 select(func.coalesce(func.sum(cast(UsageEvent.units, Integer)), 0)).where(
-                    UsageEvent.owner_type == 'user',
+                    UsageEvent.owner_type == owner_type,
                     UsageEvent.owner_id == owner_id,
                     UsageEvent.resource == resource,
                     UsageEvent.created_at >= since,
