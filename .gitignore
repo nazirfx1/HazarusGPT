@@ -316,3 +316,24 @@ cypress/screenshots
 # Local temporary fixtures and screenshots
 /tmp/
 /artifacts/
+
+# User-uploaded content at repo root
+/uploads/
+
+# Private keys and certificates — never commit
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+*.jks
+id_rsa*
+id_ed25519*
+*.ppk
+
+# Windows artifacts
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+desktop.ini
+$RECYCLE.BIN/
