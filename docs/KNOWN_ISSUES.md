@@ -4,6 +4,10 @@
 1b. **i18n strings:** ~44 en-US strings still say "Open WebUI" (settings descriptions etc.) — deferred; product name in chrome now shows "Hazarus" via WEBUI_NAME.
 1c. **svelte-check baseline:** `npm run check` reports ~5,565 pre-existing errors across 328 files (upstream tech debt). New changes introduce zero new errors; do not treat baseline as green until a dedicated cleanup.
 2. **Fork divergence:** heavy custom code (channels 2442 LOC, machines, teams…) makes upstream sync hard; keep new modules isolated.
-3. **Windows dev environment:** backend tests/Docker flows target Linux; expect path issues locally.
-4. **Unverified inherited features:** chat/RAG/automations assumed working from code presence — must be verified end-to-end before building on them (Phase 2/5 gates).
-5. **No tenant isolation today:** any multi-user deployment is single-tenant; do not expose publicly until Phase 3 lands.
+3. **Windows dev environment:** backend deps not installed locally (no uv/venv; system pydantic broken). Backend modules verified by AST parse + review only — MUST be exercised under Docker before relying on them. Frontend verified via svelte-check (zero new errors vs 5,565-error baseline).
+4. **Unverified inherited features:** chat/RAG/automations assumed working from code presence — must be verified end-to-end (Phase 2/5 gates).
+5. **No tenant isolation today:** single-tenant + team sharing only; do not expose multi-org data until Phase 3 tenant scoping lands (see MULTI_TENANCY.md).
+6. **New modules need runtime verification:** billing/marketplace/agents routers + migration b7e4a9c2f1d8 untested at runtime (no local backend env). Run `alembic upgrade head` + smoke-test endpoints under Docker.
+7. **Agent execution depth:** `POST /agents/{id}/execute` creates a chat seeded with agent config — the agent's tools/instructions are payload for the chat pipeline; deep multi-step agent orchestration via utils/agents/runner.py not yet wired.
+8. **Billing is metering-only:** no payment gateway; plan changes recorded but not charged (by design, ADR-006).
+9. **Marketplace install** records the install but does not yet clone resource instances — resource-level install flows pending.
