@@ -161,12 +161,14 @@ from open_webui.models.groups import Groups, resolve_group_default_models
 from open_webui.models.users import Users
 from open_webui.routers import (
     activity,
+    agents,
     apps,
     analytics,
     artifacts,
     audio,
     auths,
     automations,
+    billing,
     calendar,
     canvases,
     channels,
@@ -181,6 +183,7 @@ from open_webui.routers import (
     images,
     knowledge,
     machines,
+    marketplace,
     mcp,
     memories,
     mfa,
@@ -851,6 +854,9 @@ app.include_router(machines.router, prefix='/api/v1/machines', tags=['machines']
 if ENABLE_RUNTIMES:
     app.include_router(runtimes.router, prefix='/api/v1/runtimes', tags=['runtimes'])
 app.include_router(automations.router, prefix='/api/v1/automations', tags=['automations'])
+app.include_router(agents.router, prefix='/api/v1/agents', tags=['agents'])
+app.include_router(billing.router, prefix='/api/v1/billing', tags=['billing'])
+app.include_router(marketplace.router, prefix='/api/v1/marketplace', tags=['marketplace'])
 app.include_router(calendar.router, prefix='/api/v1/calendars', tags=['calendars'])
 
 # SCIM 2.0 API for identity management
