@@ -151,6 +151,7 @@ from open_webui.events import (
 )
 from open_webui.internal.db import engine, get_async_session
 from open_webui.models.access_grants import AccessGrants
+from open_webui.models.billing import Billing
 from open_webui.models.channels import Channels
 from open_webui.models.chats import ChatForm, Chats
 from open_webui.models.config import Config
@@ -441,6 +442,7 @@ async def lifespan(app: FastAPI):
 
     await import_legacy_config_json()
     await seed_registered_defaults()
+    await Billing.seed_plans()
     await app.state.oauth_manager.initialize()
     from open_webui.utils.mfa import validate_mfa_configuration
 
@@ -1108,6 +1110,13 @@ async def chat_completion(
     form_data: dict,
     user=Depends(get_verified_user),
 ):
+    if user.role != 'admin':
+        allowed, _ = await Billing.check_quota(user.id, 'chat')
+        if not allowed:
+            raise HTTPException(
+                status_code=429, detail='Daily chat quota exceeded for your plan. Upgrade or try again tomorrow.'
+            )
+
     if not request.app.state.MODELS:
         await get_all_models(request, user=user)
 

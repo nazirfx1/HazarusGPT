@@ -110,6 +110,14 @@ async def execute_agent(agent_id: str, user=Depends(get_verified_user)):
     if not await _can_access(agent, user):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=ERROR_MESSAGES.ACCESS_PROHIBITED)
 
+    if user.role != 'admin':
+        allowed, _ = await Billing.check_quota(user.id, 'agent_execution')
+        if not allowed:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail='Daily agent execution quota exceeded for your plan.',
+            )
+
     execution = await Agents.record_execution(agent.id, user.id)
 
     chat_id = str(uuid.uuid4())
