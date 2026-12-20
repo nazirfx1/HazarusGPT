@@ -108,6 +108,7 @@
 		'/workspace/skills': () => import('$lib/components/workspace/Skills.svelte'),
 		'/workspace/skills/create': () => import('$lib/components/workspace/Skills/CreateSkill.svelte'),
 		'/workspace/skills/edit': () => import('$lib/components/workspace/Skills/EditSkill.svelte'),
+		'/workspace/agents': () => import('$lib/components/workspace/Agents.svelte'),
 		'/playground': () => import('$lib/components/playground/Chat.svelte'),
 		'/playground/completions': () => import('$lib/components/playground/Completions.svelte'),
 		'/playground/images': () => import('$lib/components/playground/Images.svelte')
