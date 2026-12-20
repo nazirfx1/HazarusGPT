@@ -4,6 +4,7 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from open_webui.constants import ERROR_MESSAGES
 from open_webui.models.agents import AGENT_TEMPLATES, AgentForm, Agents
+from open_webui.models.billing import Billing, UsageEventForm
 from open_webui.models.chats import ChatForm, Chats
 from open_webui.models.teams import Teams
 from open_webui.utils.auth import get_verified_user
@@ -135,4 +136,19 @@ async def execute_agent(agent_id: str, user=Depends(get_verified_user)):
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail='Failed to create agent chat.')
 
     await Agents.attach_chat(execution.id, chat_id)
+
+    try:
+        await Billing.record_usage(
+            UsageEventForm(
+                owner_type='user',
+                owner_id=user.id,
+                resource='agent_execution',
+                units=1,
+                model=agent.model_id,
+                metadata={'agent_id': agent.id, 'execution_id': execution.id},
+            )
+        )
+    except Exception:
+        logging.getLogger(__name__).warning('Failed to record agent usage', exc_info=True)
+
     return {'execution': execution, 'chat_id': chat_id}
