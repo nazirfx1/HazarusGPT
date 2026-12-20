@@ -1117,6 +1117,22 @@ async def chat_completion(
                 status_code=429, detail='Daily chat quota exceeded for your plan. Upgrade or try again tomorrow.'
             )
 
+    agent_chat_id = form_data.get('chat_id')
+    if agent_chat_id:
+        agent_chat = await Chats.get_chat_by_id(agent_chat_id)
+        agent_cfg = ((agent_chat.chat or {}).get('agent') or {}) if agent_chat else {}
+        max_steps = agent_cfg.get('max_steps')
+        if max_steps:
+            history = (agent_chat.chat or {}).get('history', {})
+            messages = history.get('messages') or {}
+            message_list = messages.values() if isinstance(messages, dict) else messages
+            steps = sum(1 for m in message_list if isinstance(m, dict) and m.get('role') == 'assistant')
+            if steps >= int(max_steps):
+                raise HTTPException(
+                    status_code=429,
+                    detail=f'Agent step limit reached ({max_steps}). Start a new agent run to continue.',
+                )
+
     if not request.app.state.MODELS:
         await get_all_models(request, user=user)
 

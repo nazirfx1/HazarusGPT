@@ -262,6 +262,20 @@ def normalize_messages_for_model(form_data: dict) -> dict:
     return form_data
 
 
+async def _finalize_agent_execution(chat_id, status: str, error: str | None = None) -> None:
+    """Close out the agent execution linked to a chat, if any. Never raises."""
+    try:
+        from open_webui.models.agents import Agents
+
+        chat = await Chats.get_chat_by_id(chat_id)
+        agent_cfg = ((chat.chat or {}).get('agent') or {}) if chat else {}
+        execution_id = agent_cfg.get('execution_id')
+        if execution_id:
+            await Agents.finish_execution(execution_id, status, error=error)
+    except Exception:
+        log.debug('Agent execution finalize failed for chat %s', chat_id)
+
+
 async def publish_chat_finished_event(
     request: Request, user: UserModel, metadata: dict, title: str, content: str, output: list | None = None
 ):
@@ -272,6 +286,8 @@ async def publish_chat_finished_event(
         or not is_saved_chat_id(chat_id)
     ):
         return
+
+    await _finalize_agent_execution(chat_id, 'completed')
 
     content = content or get_output_text(output)
     webui_url = await Config.get('webui.url')
@@ -317,6 +333,8 @@ async def publish_chat_failed_event(request: Request, user: UserModel, metadata:
     chat_id = metadata.get('chat_id')
     if getattr(request.state, 'internal', False) is True or not is_saved_chat_id(chat_id):
         return
+
+    await _finalize_agent_execution(chat_id, 'failed', error=error)
 
     webui_url = await Config.get('webui.url')
     await publish_event(
