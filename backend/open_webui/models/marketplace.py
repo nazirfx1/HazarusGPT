@@ -167,33 +167,40 @@ class MarketplaceTable:
             return True
 
     async def install(self, listing_id: str, user_id: str, team_id: Optional[str] = None, db: AsyncSession | None = None):
-        """Record an install. Idempotent per (listing, user, team)."""
-        from sqlalchemy.dialects.postgresql import insert as pg_insert
-        from sqlalchemy.dialects.sqlite import insert as sqlite_insert
+        """Record an install. Idempotent per (listing, user, team) — enforced by an explicit
+        existence check because the unique constraint treats NULL team_id values as distinct."""
+        from sqlalchemy.exc import IntegrityError
 
         async with get_async_db_context(db) as db:
-            insert = sqlite_insert if db.bind.dialect.name == 'sqlite' else pg_insert
+            conds = [
+                MarketplaceInstall.listing_id == listing_id,
+                MarketplaceInstall.user_id == user_id,
+                MarketplaceInstall.team_id == team_id if team_id else MarketplaceInstall.team_id.is_(None),
+            ]
+            existing = await db.scalar(select(MarketplaceInstall.id).where(and_(*conds)))
+            if existing:
+                return False
             now = int(time.time())
-            row_id = await db.scalar(
-                insert(MarketplaceInstall)
-                .values(
-                    id=str(uuid.uuid4()),
-                    listing_id=listing_id,
-                    user_id=user_id,
-                    team_id=team_id,
-                    created_at=now,
-                )
-                .on_conflict_do_nothing(index_elements=['listing_id', 'user_id', 'team_id'])
-                .returning(MarketplaceInstall.id)
+            try:
+                async with db.begin_nested():
+                    db.add(
+                        MarketplaceInstall(
+                            id=str(uuid.uuid4()),
+                            listing_id=listing_id,
+                            user_id=user_id,
+                            team_id=team_id,
+                            created_at=now,
+                        )
+                    )
+            except IntegrityError:
+                return False
+            await db.execute(
+                MarketplaceListing.__table__.update()
+                .where(MarketplaceListing.id == listing_id)
+                .values(downloads=cast(MarketplaceListing.downloads, Integer) + 1)
             )
-            if row_id:
-                await db.execute(
-                    MarketplaceListing.__table__.update()
-                    .where(MarketplaceListing.id == listing_id)
-                    .values(downloads=cast(MarketplaceListing.downloads, Integer) + 1)
-                )
             await db.commit()
-            return row_id is not None
+            return True
 
     async def uninstall(self, listing_id: str, user_id: str, team_id: Optional[str] = None, db: AsyncSession | None = None) -> bool:
         async with get_async_db_context(db) as db:

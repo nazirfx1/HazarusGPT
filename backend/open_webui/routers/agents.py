@@ -13,6 +13,17 @@ log = logging.getLogger(__name__)
 router = APIRouter()
 
 
+async def _can_access(agent, user) -> bool:
+    """Owner always; public agents to all; team-visibility agents to team members."""
+    if agent.user_id == user.id or agent.visibility == 'public':
+        return True
+    return (
+        agent.visibility == 'team'
+        and bool(agent.team_id)
+        and await Teams.can_see_team(agent.team_id, user.id)
+    )
+
+
 @router.get('/templates')
 async def list_templates(user=Depends(get_verified_user)):
     return AGENT_TEMPLATES
@@ -42,7 +53,7 @@ async def get_agent(agent_id: str, user=Depends(get_verified_user)):
     agent = await Agents.get(agent_id)
     if not agent or agent.status == 'archived':
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=ERROR_MESSAGES.NOT_FOUND)
-    if agent.user_id != user.id and agent.visibility != 'public':
+    if not await _can_access(agent, user):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=ERROR_MESSAGES.ACCESS_PROHIBITED)
     return agent
 
@@ -74,7 +85,7 @@ async def delete_agent(agent_id: str, user=Depends(get_verified_user)):
 @router.get('/id/{agent_id}/versions')
 async def list_agent_versions(agent_id: str, user=Depends(get_verified_user)):
     agent = await Agents.get(agent_id)
-    if not agent or (agent.user_id != user.id and agent.visibility != 'public'):
+    if not agent or not await _can_access(agent, user):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=ERROR_MESSAGES.NOT_FOUND)
     return await Agents.list_versions(agent_id)
 
@@ -82,7 +93,7 @@ async def list_agent_versions(agent_id: str, user=Depends(get_verified_user)):
 @router.get('/id/{agent_id}/executions')
 async def list_agent_executions(agent_id: str, limit: int = Query(50, ge=1, le=200), user=Depends(get_verified_user)):
     agent = await Agents.get(agent_id)
-    if not agent or (agent.user_id != user.id and agent.visibility != 'public'):
+    if not agent or not await _can_access(agent, user):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=ERROR_MESSAGES.NOT_FOUND)
     return await Agents.list_executions(agent_id, limit=limit)
 
@@ -95,7 +106,7 @@ async def execute_agent(agent_id: str, user=Depends(get_verified_user)):
     agent = await Agents.get(agent_id)
     if not agent or agent.status != 'active':
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=ERROR_MESSAGES.NOT_FOUND)
-    if agent.user_id != user.id and agent.visibility != 'public':
+    if not await _can_access(agent, user):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=ERROR_MESSAGES.ACCESS_PROHIBITED)
 
     execution = await Agents.record_execution(agent.id, user.id)
@@ -123,5 +134,5 @@ async def execute_agent(agent_id: str, user=Depends(get_verified_user)):
         await Agents.finish_execution(execution.id, 'failed', error='chat_creation_failed')
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail='Failed to create agent chat.')
 
-    # executions.chat_id is set post-hoc; finish_execution marks terminal states when the runner reports back.
+    await Agents.attach_chat(execution.id, chat_id)
     return {'execution': execution, 'chat_id': chat_id}

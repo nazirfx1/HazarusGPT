@@ -283,9 +283,16 @@ class AgentTable:
         db: AsyncSession | None = None,
     ) -> list[AgentModel]:
         async with get_async_db_context(db) as db:
-            conds = [Agent.status != 'archived', or_(Agent.user_id == user_id, Agent.visibility == 'public')]
             if team_id:
-                conds.append(or_(Agent.team_id == team_id, Agent.visibility == 'public'))
+                # Caller verified team visibility: own agents + public + this team's shared agents.
+                visibility = or_(
+                    Agent.user_id == user_id,
+                    Agent.visibility == 'public',
+                    and_(Agent.team_id == team_id, Agent.visibility == 'team'),
+                )
+            else:
+                visibility = or_(Agent.user_id == user_id, Agent.visibility == 'public')
+            conds = [Agent.status != 'archived', visibility]
             rows = (
                 await db.execute(select(Agent).where(and_(*conds)).order_by(Agent.updated_at.desc()))
             ).scalars().all()
@@ -367,6 +374,15 @@ class AgentTable:
             await db.commit()
             await db.refresh(row)
             return AgentExecutionModel.model_validate(row)
+
+    async def attach_chat(self, execution_id: str, chat_id: str, db: AsyncSession | None = None) -> bool:
+        async with get_async_db_context(db) as db:
+            row = await db.get(AgentExecution, execution_id)
+            if not row:
+                return False
+            row.chat_id = chat_id
+            await db.commit()
+            return True
 
     async def finish_execution(
         self, execution_id: str, status: str, error: Optional[str] = None,
