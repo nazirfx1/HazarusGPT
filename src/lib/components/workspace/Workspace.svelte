@@ -239,6 +239,19 @@
 								</a>
 							{/if}
 
+							<a
+								draggable="false"
+								data-sveltekit-keepfocus
+								aria-current={activeWorkspaceSection === 'agents' ? 'page' : null}
+								class="min-w-fit px-1 text-sm inline-flex items-center gap-1 {activeWorkspaceSection ===
+								'agents'
+									? 'text-base-900 dark:text-base-100'
+									: 'text-base-300 dark:text-base-600 hover:text-base-700 dark:hover:text-base-0'} transition select-none"
+								href="/workspace/agents"
+							>
+								<span>{$i18n.t('Agents')}</span>
+							</a>
+
 							{#if $config?.features?.enable_tools && ($user?.role === 'admin' || $user?.permissions?.workspace?.tools)}
 								<a
 									draggable="false"

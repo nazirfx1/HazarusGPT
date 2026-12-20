@@ -1,0 +1,80 @@
+import { WEBUI_API_BASE_URL } from '$lib/constants';
+
+export type BillingPlan = {
+	id: string;
+	name: string;
+	description: string | null;
+	quotas: Record<string, number>;
+	is_public: boolean;
+};
+
+export type Subscription = {
+	id: string;
+	owner_type: string;
+	owner_id: string;
+	plan_id: string;
+	status: string;
+	provider: string | null;
+	current_period_start: number | null;
+	current_period_end: number | null;
+	cancel_at_period_end: boolean;
+	created_at: number;
+	updated_at: number;
+};
+
+export type SubscriptionResponse = {
+	subscription: Subscription | null;
+	plan: BillingPlan | null;
+};
+
+export type UsageResponse = {
+	subscription: Subscription | null;
+	usage: Record<string, number>;
+};
+
+async function request<T>(token: string, path: string, method = 'GET', body?: object): Promise<T> {
+	const res = await fetch(`${WEBUI_API_BASE_URL}/billing${path}`, {
+		method,
+		headers: {
+			Accept: 'application/json',
+			'Content-Type': 'application/json',
+			...(token && { authorization: `Bearer ${token}` })
+		},
+		...(body !== undefined && { body: JSON.stringify(body) })
+	});
+	if (!res.ok) {
+		const data = await res.json().catch(() => ({}));
+		throw data?.detail ?? `Request failed (${res.status})`;
+	}
+	return res.json();
+}
+
+export const getBillingPlans = (token: string) => request<BillingPlan[]>(token, '/plans');
+export const getMySubscription = (token: string) => request<SubscriptionResponse>(token, '/subscription');
+export const setMySubscription = (token: string, planId: string, ownerType = 'user', ownerId?: string) =>
+	request<Subscription>(
+		token,
+		'/subscription',
+		'POST',
+		{ owner_type: ownerType, owner_id: ownerId, plan_id: planId }
+	);
+export const getMyUsage = (token: string, days = 30) =>
+	request<UsageResponse>(token, `/usage?days=${days}`);
+export const getTeamUsage = (token: string, teamId: string, days = 30) =>
+	request<{ subscription: Subscription | null; usage: Record<string, number> }>(
+		token,
+		`/team/${teamId}/usage?days=${days}`
+	);
+export const recordUsage = (
+	token: string,
+	form: {
+		owner_type?: string;
+		owner_id?: string;
+		resource: string;
+		units?: number;
+		cost_micros?: number;
+		model?: string;
+		metadata?: Record<string, unknown>;
+		idempotency_key?: string;
+	}
+) => request<Record<string, unknown>>(token, '/usage', 'POST', form);
