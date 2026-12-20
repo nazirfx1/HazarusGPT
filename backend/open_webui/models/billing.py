@@ -29,6 +29,15 @@ PLAN_DEFINITIONS = {
     },
 }
 
+# Maps a metered UsageResource to the plan quota key that limits it.
+QUOTA_KEY_BY_RESOURCE = {
+    'chat': 'chat_messages_per_day',
+    'agent_execution': 'agent_executions_per_day',
+    'workflow_execution': 'api_calls_per_day',
+    'mcp_call': 'api_calls_per_day',
+    'api_call': 'api_calls_per_day',
+}
+
 
 class Plan(Base):
     __tablename__ = 'plan'
@@ -287,6 +296,43 @@ class BillingTable:
                 model=row.model,
                 created_at=row.created_at,
             )
+
+    async def check_quota(
+        self, owner_id: str, resource: str, window_seconds: int = 86400, db: AsyncSession | None = None
+    ) -> tuple[bool, Optional[int]]:
+        """Check whether `owner_id` may consume `resource` now.
+
+        Returns (allowed, remaining). remaining is None when unlimited.
+        Users without a subscription are evaluated against the 'free' plan.
+        Quota keys are per-day; the window is a rolling `window_seconds`.
+        """
+        async with get_async_db_context(db) as db:
+            sub = await self.get_subscription('user', owner_id, db)
+            plan_id = sub.plan_id if sub else 'free'
+            plan = await self.get_plan(plan_id, db) or await self.get_plan('free', db)
+
+            key = QUOTA_KEY_BY_RESOURCE.get(resource)
+            if plan is None or key is None:
+                return True, None
+            try:
+                limit = int(plan.quotas.get(key, -1))
+            except (TypeError, ValueError):
+                limit = -1
+            if limit < 0:
+                return True, None
+
+            since = int(time.time()) - window_seconds
+            used = await db.scalar(
+                select(func.coalesce(func.sum(cast(UsageEvent.units, Integer)), 0)).where(
+                    UsageEvent.owner_type == 'user',
+                    UsageEvent.owner_id == owner_id,
+                    UsageEvent.resource == resource,
+                    UsageEvent.created_at >= since,
+                )
+            )
+            used = int(used or 0)
+            remaining = max(0, limit - used)
+            return used < limit, remaining
 
     async def usage_summary(
         self, owner_type: str, owner_id: str, days: int = 30, db: AsyncSession | None = None
