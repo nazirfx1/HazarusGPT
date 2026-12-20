@@ -110,6 +110,8 @@
 		'/workspace/skills/create': () => import('$lib/components/workspace/Skills/CreateSkill.svelte'),
 		'/workspace/skills/edit': () => import('$lib/components/workspace/Skills/EditSkill.svelte'),
 		'/workspace/agents': () => import('$lib/components/workspace/Agents.svelte'),
+		'/workspace/marketplace': () => import('$lib/components/workspace/Marketplace.svelte'),
+		'/workspace/billing': () => import('$lib/components/workspace/Billing.svelte'),
 		'/playground': () => import('$lib/components/playground/Chat.svelte'),
 		'/playground/completions': () => import('$lib/components/playground/Completions.svelte'),
 		'/playground/images': () => import('$lib/components/playground/Images.svelte')
@@ -164,7 +166,10 @@
 		(parts[1] !== 'playground' || $user?.role === 'admin') &&
 		(parts[1] !== 'workspace' ||
 			!parts[2] ||
-			(($user?.role === 'admin' || $user?.permissions?.workspace?.[parts[2]]) &&
+			['agents', 'marketplace', 'billing'].includes(parts[2]) ||
+			((parts[2] === 'mcp'
+				? $config?.features?.enable_tools
+				: $user?.role === 'admin' || $user?.permissions?.workspace?.[parts[2]]) &&
 				(parts[2] !== 'tools' || $config?.features?.enable_tools)));
 </script>
 

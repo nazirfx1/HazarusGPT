@@ -252,6 +252,32 @@
 								<span>{$i18n.t('Agents')}</span>
 							</a>
 
+							<a
+								draggable="false"
+								data-sveltekit-keepfocus
+								aria-current={activeWorkspaceSection === 'marketplace' ? 'page' : null}
+								class="min-w-fit px-1 text-sm inline-flex items-center gap-1 {activeWorkspaceSection ===
+								'marketplace'
+									? 'text-base-900 dark:text-base-100'
+									: 'text-base-300 dark:text-base-600 hover:text-base-700 dark:hover:text-base-0'} transition select-none"
+								href="/workspace/marketplace"
+							>
+								<span>{$i18n.t('Marketplace')}</span>
+							</a>
+
+							<a
+								draggable="false"
+								data-sveltekit-keepfocus
+								aria-current={activeWorkspaceSection === 'billing' ? 'page' : null}
+								class="min-w-fit px-1 text-sm inline-flex items-center gap-1 {activeWorkspaceSection ===
+								'billing'
+									? 'text-base-900 dark:text-base-100'
+									: 'text-base-300 dark:text-base-600 hover:text-base-700 dark:hover:text-base-0'} transition select-none"
+								href="/workspace/billing"
+							>
+								<span>{$i18n.t('Billing')}</span>
+							</a>
+
 							{#if $config?.features?.enable_tools && ($user?.role === 'admin' || $user?.permissions?.workspace?.tools)}
 								<a
 									draggable="false"
