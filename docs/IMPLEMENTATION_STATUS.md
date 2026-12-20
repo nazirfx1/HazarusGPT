@@ -20,5 +20,5 @@ Format per directive §17: Implemented & verified / Implemented awaiting config 
 | Admin Console | Partial — user/model admin exists | `src/routes/(app)/admin` |
 | Multi-tenancy | Not implemented — **largest gap** | — |
 | Billing/subscriptions | Not implemented | — |
-| Hazarus branding | Blocked on license (ADR-001); token plan ready | `src/tailwind.css` |
+| Hazarus branding | Implemented (name, logo, favicon, splash, manifests, theme seeds) — awaiting visual QA; i18n strings pending | `static/static/*`, `src/app.html`, `src/lib/constants.ts` |
 | Docker prod split | Partial — compose variants exist | `docker-compose*.yaml` |

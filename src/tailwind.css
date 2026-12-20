@@ -30,6 +30,14 @@
 	--color-gray-850: oklch(0.27 0 0);
 	--color-gray-900: oklch(0.18 0 0);
 	--color-gray-950: oklch(0.14 0 0);
+
+	/* Hazarus brand palette */
+	--color-brand-red: #dc2626;
+	--color-brand-red-deep: #991b1b;
+	--color-brand-obsidian: #09090b;
+	--color-brand-graphite: #18181b;
+	--color-brand-edge: #27272a;
+	--color-brand-soft: #f4f4f5;
 }
 
 /*
@@ -194,14 +202,14 @@
 	}
 
 	input[type='checkbox'] {
-		@apply appearance-none size-3.5 align-middle bg-base-0 border border-base-300 rounded transition cursor-pointer focus:ring-2 focus:ring-blue-500 focus:outline-none dark:bg-base-800 dark:border-base-600 self-center;
+		@apply appearance-none size-3.5 align-middle bg-base-0 border border-base-300 rounded transition cursor-pointer focus:ring-2 focus:ring-brand-red focus:outline-none dark:bg-base-800 dark:border-base-600 self-center;
 		/* Center the custom mark */
 		display: inline-block;
 		position: relative;
 	}
 
 	input[type='checkbox']:checked {
-		@apply bg-blue-600 border-blue-600;
+		@apply bg-brand-red border-brand-red;
 	}
 
 	input[type='checkbox']:after {
