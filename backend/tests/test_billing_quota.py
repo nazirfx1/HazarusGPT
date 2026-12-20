@@ -21,16 +21,17 @@ from open_webui.models.billing import Billing, Plan, SubscriptionForm, UsageEven
 @pytest_asyncio.fixture
 async def billing_db():
     from open_webui.models.billing import Subscription, UsageEvent
+    from open_webui.models.files import File
 
     async with async_engine.begin() as conn:
         await conn.run_sync(
             Base.metadata.create_all,
-            tables=[Plan.__table__, Subscription.__table__, UsageEvent.__table__],
+            tables=[Plan.__table__, Subscription.__table__, UsageEvent.__table__, File.__table__],
         )
     await Billing.seed_plans()
     yield
     async with async_engine.begin() as conn:
-        for table in (UsageEvent.__table__, Subscription.__table__, Plan.__table__):
+        for table in (UsageEvent.__table__, Subscription.__table__, File.__table__, Plan.__table__):
             await conn.execute(table.delete())
 
 
@@ -115,6 +116,40 @@ async def test_events_older_than_window_do_not_count(billing_db):
 
     allowed, _ = await Billing.check_quota('u4', 'chat')
     assert allowed is True
+
+
+@pytest.mark.asyncio
+async def test_storage_quota_denies_over_limit(billing_db):
+    import time as _time
+    import uuid as _uuid
+
+    from open_webui.internal.db import get_async_db
+    from open_webui.models.billing import Plan
+    from open_webui.models.files import File
+
+    await _set_plan_quota('free', 'storage_mb', 1)  # 1 MB cap
+
+    async with get_async_db() as session:
+        session.add(
+            File(
+                id=str(_uuid.uuid4()),
+                user_id='u6',
+                filename='big.bin',
+                meta={'size': 2 * 1024 * 1024},
+                created_at=int(_time.time()),
+                updated_at=int(_time.time()),
+            )
+        )
+        await session.commit()
+
+    assert await Billing.user_storage_bytes('u6') == 2 * 1024 * 1024
+
+    allowed, remaining = await Billing.check_storage_quota('u6', 0)
+    assert allowed is False
+    assert remaining == 0
+
+    allowed, _ = await Billing.check_storage_quota('u7', 100)
+    assert allowed is True  # no files yet, 100 bytes fits in 1 MB
 
 
 @pytest.mark.asyncio

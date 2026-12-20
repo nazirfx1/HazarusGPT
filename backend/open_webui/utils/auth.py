@@ -36,6 +36,7 @@ from open_webui.env import (
 )
 from open_webui.models.auth_sessions import AuthSessions, session_deadline
 from open_webui.models.auths import Auths
+from open_webui.models.billing import Billing, UsageEventForm
 from open_webui.models.config import Config
 from open_webui.models.users import UserModel, Users
 from open_webui.utils.access_control import has_permission
@@ -475,6 +476,23 @@ async def get_current_user(
         # Scope-backed, so outer middleware (audit) can reuse the resolved user
         request.state.user = user
         request.state.auth_type = 'api_key'
+
+        if user.role != 'admin':
+            try:
+                allowed, _ = await Billing.check_quota(user.id, 'api_call')
+                if not allowed:
+                    raise HTTPException(
+                        status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                        detail='Daily API call quota exceeded for your plan.',
+                    )
+                await Billing.record_usage(
+                    UsageEventForm(owner_type='user', owner_id=user.id, resource='api_call', units=1),
+                    actor_id=user.id,
+                )
+            except HTTPException:
+                raise
+            except Exception:
+                pass
         return user
 
     # auth by jwt token
