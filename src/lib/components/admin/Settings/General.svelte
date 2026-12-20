@@ -161,7 +161,7 @@
 								{$i18n.t('settings.admin.general.help.label')}
 							</div>
 							<div class="mt-0.5 text-base-500 dark:text-base-400">
-								<!-- LICENSE covers this Open WebUI wordmark.
+								<!-- LICENSE covers this Hazarus wordmark.
 								Do not alter, remove, obscure, or replace it except as LICENSE permits:
 								https://docs.openwebui.com/license. -->
 								{$i18n.t('settings.admin.general.help.description')}
@@ -197,7 +197,7 @@
 				</div>
 
 				<div class="text-xs">
-					<!-- LICENSE covers this Open WebUI license attribution.
+					<!-- LICENSE covers this Hazarus license attribution.
 					Do not alter, remove, obscure, or replace it except as LICENSE permits:
 					https://docs.openwebui.com/license. -->
 					<div class="text-base-800 dark:text-base-200">

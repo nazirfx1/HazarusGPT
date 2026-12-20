@@ -715,7 +715,7 @@
 					</AdminSettingField>
 				{/if}
 
-				<!-- LICENSE covers this Open WebUI wordmark.
+				<!-- LICENSE covers this Hazarus wordmark.
 					Do not alter, remove, obscure, or replace it except as LICENSE permits:
 					https://docs.openwebui.com/license. -->
 				<AdminSettingRow
@@ -783,7 +783,7 @@
 					{#if oauthConfig.ENABLE_OAUTH}
 						<p class="text-xs text-base-500 dark:text-base-400">
 							{$i18n.t(
-								'Restart all Open WebUI instances to apply changes to the provider connection settings.'
+								'Restart all Hazarus instances to apply changes to the provider connection settings.'
 							)}
 						</p>
 						<div class="grid grid-cols-1 gap-x-3 gap-y-2 sm:grid-cols-2">
@@ -967,7 +967,7 @@
 							/>
 						</AdminSettingField>
 
-						<!-- LICENSE covers this Open WebUI wordmark.
+						<!-- LICENSE covers this Hazarus wordmark.
 						Do not alter, remove, obscure, or replace it except as LICENSE permits:
 						https://docs.openwebui.com/license. -->
 						<AdminSettingRow
@@ -1024,7 +1024,7 @@
 							</AdminSettingField>
 						{/if}
 
-						<!-- LICENSE covers this Open WebUI wordmark.
+						<!-- LICENSE covers this Hazarus wordmark.
 						Do not alter, remove, obscure, or replace it except as LICENSE permits:
 						https://docs.openwebui.com/license. -->
 						<AdminSettingRow

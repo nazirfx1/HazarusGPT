@@ -110,7 +110,7 @@
 						class="flex size-4 items-center rounded"
 						loading="lazy"
 						on:error={(e) => {
-							// LICENSE covers this Open WebUI fallback logo.
+							// LICENSE covers this Hazarus fallback logo.
 							// Do not alter, remove, obscure, or replace it except as LICENSE permits:
 							// https://docs.openwebui.com/license.
 							if (!e.currentTarget.src.endsWith('/favicon.png'))

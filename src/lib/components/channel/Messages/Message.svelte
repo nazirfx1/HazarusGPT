@@ -424,7 +424,7 @@
 									message.reply_to_message.meta.model_id}
 								class="size-4 ms-0.5 rounded object-cover"
 								on:error={(e) => {
-									// LICENSE covers this Open WebUI fallback logo.
+									// LICENSE covers this Hazarus fallback logo.
 									// Do not alter, remove, obscure, or replace it except as LICENSE permits:
 									// https://docs.openwebui.com/license.
 									if (!e.currentTarget.src.endsWith('/favicon.png'))
@@ -486,7 +486,7 @@
 									alt={message.meta.model_name ?? message.meta.model_id}
 									class="size-6 mt-0.5 object-cover rounded-md"
 									on:error={(e) => {
-										// LICENSE covers this Open WebUI fallback logo.
+										// LICENSE covers this Hazarus fallback logo.
 										// Do not alter, remove, obscure, or replace it except as LICENSE permits:
 										// https://docs.openwebui.com/license.
 										if (!e.currentTarget.src.endsWith('/favicon.png'))
