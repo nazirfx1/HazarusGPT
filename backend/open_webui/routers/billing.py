@@ -59,6 +59,15 @@ async def get_my_usage(
     }
 
 
+@router.get('/usage/by-model')
+async def get_my_usage_by_model(
+    days: int = Query(30, ge=1, le=365),
+    user=Depends(get_verified_user),
+):
+    """Per-model usage breakdown (units + tokens) for the Model Hub view."""
+    return {'by_model': await Billing.usage_by_model('user', user.id, days=days)}
+
+
 @router.get('/team/{team_id}/usage')
 async def get_team_usage(team_id: str, days: int = Query(30, ge=1, le=365), user=Depends(get_verified_user)):
     """Organization usage overview — team owners and admins."""

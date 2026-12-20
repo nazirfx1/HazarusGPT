@@ -1,7 +1,9 @@
+import asyncio
 import logging
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from pydantic import BaseModel
 from open_webui.constants import ERROR_MESSAGES
 from open_webui.models.agents import AGENT_TEMPLATES, AgentForm, Agents
 from open_webui.models.billing import Billing, UsageEventForm
@@ -99,8 +101,57 @@ async def list_agent_executions(agent_id: str, limit: int = Query(50, ge=1, le=2
     return await Agents.list_executions(agent_id, limit=limit)
 
 
+class AgentExecuteForm(BaseModel):
+    task: str | None = None
+
+
+async def _run_agent_task(
+    app, source_request: Request, agent, chat_id: str, execution_id: str, user, task: str
+) -> None:
+    """Drive the agent's chat through the full completion pipeline (tools included),
+    the same way automations run chats server-side."""
+    from open_webui.utils.subagents import build_internal_request
+
+    request = await build_internal_request(app, '/api/v1/agents/internal', source=source_request)
+    request.state.token = None
+    request.state.enable_api_keys = False
+
+    assistant_message_id = str(uuid.uuid4())
+    user_message_id = str(uuid.uuid4())
+    form_data = {
+        'model': agent.model_id,
+        'messages': [
+            {'role': 'system', 'content': agent.instructions or 'You are a helpful AI agent.'},
+            {'role': 'user', 'content': task},
+        ],
+        'stream': True,
+        'chat_id': chat_id,
+        'id': assistant_message_id,
+        'parent_id': None,
+        'user_message': {
+            'id': user_message_id,
+            'parentId': None,
+            'role': 'user',
+            'content': task,
+        },
+        'session_id': chat_id,
+        'tool_ids': agent.tools or [],
+        'background_tasks': {},
+    }
+    try:
+        await app.state.CHAT_COMPLETION_HANDLER(request, form_data, user=user)
+    except Exception:
+        log.exception('Agent run failed for execution chat %s', chat_id)
+        await Agents.finish_execution(execution_id, 'failed', error='pipeline_error')
+
+
 @router.post('/id/{agent_id}/execute')
-async def execute_agent(agent_id: str, user=Depends(get_verified_user)):
+async def execute_agent(
+    agent_id: str,
+    request: Request,
+    form_data: AgentExecuteForm | None = None,
+    user=Depends(get_verified_user),
+):
     """Start an agent run: creates an execution record and a chat seeded with the agent's
     instructions, model, tools and knowledge bindings. The user continues in the normal chat UI;
     the agent's guardrails (max_steps, cost cap) are recorded on the execution."""
@@ -126,6 +177,7 @@ async def execute_agent(agent_id: str, user=Depends(get_verified_user)):
         'messages': [],
         'models': [agent.model_id] if agent.model_id else [],
         'params': {},
+        'tool_ids': agent.tools or [],
         'agent': {
             'id': agent.id,
             'name': agent.name,
@@ -159,4 +211,10 @@ async def execute_agent(agent_id: str, user=Depends(get_verified_user)):
     except Exception:
         logging.getLogger(__name__).warning('Failed to record agent usage', exc_info=True)
 
-    return {'execution': execution, 'chat_id': chat_id}
+    task = (form_data.task if form_data else None) or None
+    if task and agent.model_id:
+        asyncio.create_task(
+            _run_agent_task(request.app, request, agent, chat_id, execution.id, user, task)
+        )
+
+    return {'execution': execution, 'chat_id': chat_id, 'task_queued': bool(task and agent.model_id)}

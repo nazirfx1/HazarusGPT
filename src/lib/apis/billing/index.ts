@@ -60,6 +60,17 @@ export const setMySubscription = (token: string, planId: string, ownerType = 'us
 	);
 export const getMyUsage = (token: string, days = 30) =>
 	request<UsageResponse>(token, `/usage?days=${days}`);
+
+export type ModelUsage = {
+	model: string;
+	resource: string;
+	units: number;
+	tokens_in: number;
+	tokens_out: number;
+};
+
+export const getMyUsageByModel = (token: string, days = 30) =>
+	request<{ by_model: ModelUsage[] }>(token, `/usage/by-model?days=${days}`);
 export const getTeamUsage = (token: string, teamId: string, days = 30) =>
 	request<{ subscription: Subscription | null; usage: Record<string, number> }>(
 		token,
