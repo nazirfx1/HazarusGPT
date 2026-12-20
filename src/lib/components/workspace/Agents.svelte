@@ -38,6 +38,9 @@
 	let showTemplates = false;
 	let deleteTarget: Agent | null = null;
 	let executingId: string | null = null;
+	let runTarget: Agent | null = null;
+	let runTask = '';
+	let running = false;
 
 	function blankForm(): AgentForm {
 		return {
@@ -75,8 +78,8 @@
 			]);
 			agents = list;
 			templates = tpls;
-		} catch (e: any) {
-			toast.error(e?.toString?.() ?? $i18n.t('Failed to load agents.'));
+		} catch (e) {
+			toast.error(typeof e === 'string' ? e : $i18n.t('Failed to load agents.'));
 		} finally {
 			loading = false;
 		}
@@ -129,8 +132,8 @@
 			}
 			showEditor = false;
 			await load();
-		} catch (e: any) {
-			toast.error(e?.toString?.() ?? $i18n.t('Failed to save agent.'));
+		} catch (e) {
+			toast.error(typeof e === 'string' ? e : $i18n.t('Failed to save agent.'));
 		} finally {
 			saving = false;
 		}
@@ -140,8 +143,8 @@
 		try {
 			await setAgentStatus(getAccessToken(), agent.id, agent.status === 'active' ? 'disabled' : 'active');
 			await load();
-		} catch (e: any) {
-			toast.error(e?.toString?.() ?? $i18n.t('Failed to update agent.'));
+		} catch (e) {
+			toast.error(typeof e === 'string' ? e : $i18n.t('Failed to update agent.'));
 		}
 	}
 
@@ -152,20 +155,31 @@
 			toast.success($i18n.t('Agent deleted.'));
 			deleteTarget = null;
 			await load();
-		} catch (e: any) {
-			toast.error(e?.toString?.() ?? $i18n.t('Failed to delete agent.'));
+		} catch (e) {
+			toast.error(typeof e === 'string' ? e : $i18n.t('Failed to delete agent.'));
 		}
 	}
 
-	async function run(agent: Agent) {
+	async function run(agent: Agent, task?: string) {
 		executingId = agent.id;
 		try {
-			const { chat_id } = await executeAgent(getAccessToken(), agent.id);
+			const { chat_id } = await executeAgent(getAccessToken(), agent.id, task || undefined);
 			await goto(`/c/${chat_id}`);
-		} catch (e: any) {
-			toast.error(e?.toString?.() ?? $i18n.t('Failed to start agent.'));
+		} catch (e) {
+			toast.error(typeof e === 'string' ? e : $i18n.t('Failed to start agent.'));
 			executingId = null;
 		}
+	}
+
+	async function submitRun() {
+		if (!runTarget) return;
+		running = true;
+		const agent = runTarget;
+		const task = runTask.trim();
+		runTarget = null;
+		runTask = '';
+		running = false;
+		await run(agent, task || undefined);
 	}
 
 	onMount(load);
@@ -246,7 +260,10 @@
 								type="button"
 								class="flex-1 rounded-lg bg-brand-red px-2 py-1.5 text-xs font-medium text-white transition hover:bg-brand-red-deep disabled:opacity-50"
 								disabled={executingId === agent.id || agent.status !== 'active'}
-								on:click={() => run(agent)}
+								on:click={() => {
+									runTask = '';
+									runTarget = agent;
+								}}
 							>
 								{executingId === agent.id ? $i18n.t('Starting…') : $i18n.t('Run')}
 							</button>
@@ -367,6 +384,40 @@
 					on:click={save}
 				>
 					{saving ? $i18n.t('Saving…') : $i18n.t('Save')}
+				</button>
+			</div>
+		</div>
+	</Modal>
+{/if}
+
+{#if runTarget}
+	<Modal size="md" onRequestClose={() => (runTarget = null)}>
+		<div class="p-4">
+			<h2 class="mb-1 text-base font-semibold text-base-900 dark:text-base-100">
+				{$i18n.t('Run {{name}}', { name: runTarget.name })}
+			</h2>
+			<p class="mb-3 text-xs text-base-500">
+				{$i18n.t('Optionally give the agent a task. Leave empty to open the chat and type yourself.')}
+			</p>
+			<textarea
+				bind:value={runTask}
+				rows="4"
+				placeholder={$i18n.t('e.g. Summarize yesterday’s support tickets')}
+				class="w-full rounded-lg border border-base-300 bg-base-0 px-3 py-2 text-sm text-base-900 focus:border-brand-red focus:outline-none dark:border-base-700 dark:bg-base-900 dark:text-base-100"
+			></textarea>
+			<div class="mt-3 flex justify-end gap-2">
+				<button
+					type="button"
+					class="rounded-lg border border-base-300 px-3 py-1.5 text-sm dark:border-base-700"
+					on:click={() => (runTarget = null)}>{$i18n.t('Cancel')}</button
+				>
+				<button
+					type="button"
+					class="rounded-lg bg-brand-red px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-red-deep disabled:opacity-50"
+					disabled={running}
+					on:click={submitRun}
+				>
+					{running ? $i18n.t('Starting…') : $i18n.t('Run')}
 				</button>
 			</div>
 		</div>

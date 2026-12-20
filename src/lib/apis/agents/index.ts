@@ -92,5 +92,10 @@ export const deleteAgent = (token: string, id: string) =>
 	request<boolean>(token, `/id/${id}/delete`, 'DELETE');
 export const getAgentExecutions = (token: string, id: string) =>
 	request<AgentExecution[]>(token, `/id/${id}/executions`);
-export const executeAgent = (token: string, id: string) =>
-	request<{ execution: AgentExecution; chat_id: string }>(token, `/id/${id}/execute`, 'POST');
+export const executeAgent = (token: string, id: string, task?: string) =>
+	request<{ execution: AgentExecution; chat_id: string; task_queued?: boolean }>(
+		token,
+		`/id/${id}/execute`,
+		'POST',
+		task ? { task } : undefined
+	);

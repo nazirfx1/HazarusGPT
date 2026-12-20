@@ -297,6 +297,43 @@ class BillingTable:
                 created_at=row.created_at,
             )
 
+    async def usage_by_model(
+        self, owner_type: str, owner_id: str, days: int = 30, db: AsyncSession | None = None
+    ) -> list[dict]:
+        """Per-model usage breakdown: units plus token totals parsed from event metadata."""
+        since = int(time.time()) - days * 86400
+        async with get_async_db_context(db) as db:
+            rows = (
+                (
+                    await db.execute(
+                        select(UsageEvent).where(
+                            UsageEvent.owner_type == owner_type,
+                            UsageEvent.owner_id == owner_id,
+                            UsageEvent.created_at >= since,
+                            UsageEvent.model.is_not(None),
+                        )
+                    )
+                )
+                .scalars()
+                .all()
+            )
+        agg: dict = {}
+        for row in rows:
+            key = (row.model, row.resource)
+            entry = agg.setdefault(
+                key,
+                {'model': row.model, 'resource': row.resource, 'units': 0, 'tokens_in': 0, 'tokens_out': 0},
+            )
+            entry['units'] += int(row.units or 0)
+            if row.meta:
+                try:
+                    tokens = (json.loads(row.meta) or {}).get('tokens') or {}
+                    entry['tokens_in'] += int(tokens.get('input_tokens') or 0)
+                    entry['tokens_out'] += int(tokens.get('output_tokens') or 0)
+                except (TypeError, ValueError):
+                    pass
+        return sorted(agg.values(), key=lambda e: -e['units'])
+
     async def check_quota(
         self, owner_id: str, resource: str, window_seconds: int = 86400, db: AsyncSession | None = None
     ) -> tuple[bool, Optional[int]]:

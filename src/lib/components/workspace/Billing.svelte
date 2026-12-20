@@ -9,8 +9,10 @@
 		getBillingPlans,
 		getMySubscription,
 		getMyUsage,
+		getMyUsageByModel,
 		setMySubscription,
 		type BillingPlan,
+		type ModelUsage,
 		type Subscription
 	} from '$lib/apis/billing';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
@@ -22,6 +24,7 @@
 	let subscription: Subscription | null = null;
 	let currentPlan: BillingPlan | null = null;
 	let usage: Record<string, number> = {};
+	let usageByModel: ModelUsage[] = [];
 	let loading = true;
 	let changing = false;
 
@@ -36,17 +39,19 @@
 		loading = true;
 		try {
 			const token = getAccessToken();
-			const [planList, sub, usageRes] = await Promise.all([
+			const [planList, sub, usageRes, byModelRes] = await Promise.all([
 				getBillingPlans(token),
 				getMySubscription(token),
-				getMyUsage(token, 30)
+				getMyUsage(token, 30),
+				getMyUsageByModel(token, 30).catch(() => ({ by_model: [] }))
 			]);
 			plans = planList;
 			subscription = sub.subscription;
 			currentPlan = sub.plan;
 			usage = usageRes.usage;
-		} catch (e: any) {
-			toast.error(e?.toString?.() ?? $i18n.t('Failed to load billing.'));
+			usageByModel = byModelRes.by_model;
+		} catch (e) {
+			toast.error(typeof e === 'string' ? e : $i18n.t('Failed to load billing.'));
 		} finally {
 			loading = false;
 		}
@@ -59,8 +64,8 @@
 			subscription = await setMySubscription(getAccessToken(), plan.id);
 			toast.success($i18n.t('Plan updated.'));
 			await load();
-		} catch (e: any) {
-			toast.error(e?.toString?.() ?? $i18n.t('Failed to change plan.'));
+		} catch (e) {
+			toast.error(typeof e === 'string' ? e : $i18n.t('Failed to change plan.'));
 		} finally {
 			changing = false;
 		}
@@ -104,6 +109,38 @@
 							</li>
 						{/each}
 					</ul>
+				</div>
+			{/if}
+
+			{#if usageByModel.length > 0}
+				<div class="mt-4 rounded-xl border border-base-200 bg-base-0 p-4 dark:border-base-800 dark:bg-base-900">
+					<h2 class="text-sm font-medium text-base-900 dark:text-base-100">
+						{$i18n.t('Usage by model (last 30 days)')}
+					</h2>
+					<div class="mt-2 overflow-x-auto">
+						<table class="w-full text-left text-xs">
+							<thead>
+								<tr class="text-base-400 dark:text-base-500">
+									<th class="pb-1 pe-3 font-medium">{$i18n.t('Model')}</th>
+									<th class="pb-1 pe-3 font-medium">{$i18n.t('Resource')}</th>
+									<th class="pb-1 pe-3 text-end font-medium">{$i18n.t('Calls')}</th>
+									<th class="pb-1 pe-3 text-end font-medium">{$i18n.t('Tokens in')}</th>
+									<th class="pb-1 text-end font-medium">{$i18n.t('Tokens out')}</th>
+								</tr>
+							</thead>
+							<tbody class="text-base-700 dark:text-base-200">
+								{#each usageByModel as row (row.model + row.resource)}
+									<tr class="border-t border-base-100 dark:border-base-800">
+										<td class="max-w-48 truncate py-1.5 pe-3">{row.model}</td>
+										<td class="py-1.5 pe-3">{row.resource.replace(/_/g, ' ')}</td>
+										<td class="py-1.5 pe-3 text-end font-medium">{row.units.toLocaleString()}</td>
+										<td class="py-1.5 pe-3 text-end">{row.tokens_in.toLocaleString()}</td>
+										<td class="py-1.5 text-end">{row.tokens_out.toLocaleString()}</td>
+									</tr>
+								{/each}
+							</tbody>
+						</table>
+					</div>
 				</div>
 			{/if}
 
