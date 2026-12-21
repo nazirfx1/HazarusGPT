@@ -205,6 +205,7 @@ from open_webui.routers import (
     system_model,
     tasks,
     teams,
+    tenants,
     tools,
     users,
     utils,
@@ -861,6 +862,7 @@ app.include_router(agents.router, prefix='/api/v1/agents', tags=['agents'])
 app.include_router(billing.router, prefix='/api/v1/billing', tags=['billing'])
 app.include_router(marketplace.router, prefix='/api/v1/marketplace', tags=['marketplace'])
 app.include_router(mcp_hub.router, prefix='/api/v1/mcp-hub', tags=['mcp-hub'])
+app.include_router(tenants.router, prefix='/api/v1/tenants', tags=['tenants'])
 app.include_router(calendar.router, prefix='/api/v1/calendars', tags=['calendars'])
 
 # SCIM 2.0 API for identity management

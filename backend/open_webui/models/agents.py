@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict
 from sqlalchemy import BigInteger, Column, Index, Text, and_, delete, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-AgentVisibility = Literal['private', 'team', 'public']
+AgentVisibility = Literal['private', 'team', 'tenant', 'public']
 AgentStatus = Literal['active', 'disabled', 'archived']
 
 # Predefined agent templates (directive Module 03). Instructions are starting points, editable on creation.
@@ -88,6 +88,7 @@ class Agent(Base):
     id = Column(Text, primary_key=True)
     user_id = Column(Text, nullable=False)  # creator/owner
     team_id = Column(Text, nullable=True)  # set for organization-owned agents
+    tenant_id = Column(Text, nullable=True)  # set for tenant (org)-scoped agents; NULL = personal scope
     name = Column(Text, nullable=False)
     description = Column(Text, nullable=True)
     instructions = Column(Text, nullable=False, default='')
@@ -144,6 +145,7 @@ class AgentModel(BaseModel):
     id: str
     user_id: str
     team_id: Optional[str] = None
+    tenant_id: Optional[str] = None
     name: str
     description: Optional[str] = None
     instructions: str
@@ -202,6 +204,7 @@ class AgentForm(BaseModel):
     memory_enabled: bool = False
     visibility: AgentVisibility = 'private'
     team_id: Optional[str] = None
+    tenant_id: Optional[str] = None
     template_id: Optional[str] = None
 
 
@@ -212,6 +215,7 @@ class AgentTable:
             id=row.id,
             user_id=row.user_id,
             team_id=row.team_id,
+            tenant_id=row.tenant_id,
             name=row.name,
             description=row.description,
             instructions=row.instructions,
@@ -237,6 +241,7 @@ class AgentTable:
                 id=str(uuid.uuid4()),
                 user_id=user_id,
                 team_id=form.team_id,
+                tenant_id=form.tenant_id,
                 name=form.name,
                 description=form.description,
                 instructions=form.instructions,
@@ -281,6 +286,7 @@ class AgentTable:
         self,
         user_id: str,
         team_id: Optional[str] = None,
+        tenant_ids: Optional[list[str]] = None,
         include_public: bool = True,
         db: AsyncSession | None = None,
     ) -> list[AgentModel]:
@@ -294,6 +300,12 @@ class AgentTable:
                 )
             else:
                 visibility = or_(Agent.user_id == user_id, Agent.visibility == 'public')
+            if tenant_ids:
+                # Tenant-scoped agents are visible to members of that tenant.
+                visibility = or_(
+                    visibility,
+                    and_(Agent.tenant_id.in_(tenant_ids), Agent.visibility == 'tenant'),
+                )
             conds = [Agent.status != 'archived', visibility]
             rows = (
                 await db.execute(select(Agent).where(and_(*conds)).order_by(Agent.updated_at.desc()))

@@ -9,6 +9,7 @@ from open_webui.models.agents import AGENT_TEMPLATES, AgentForm, Agents
 from open_webui.models.billing import Billing
 from open_webui.models.chats import ChatForm, Chats
 from open_webui.models.teams import Teams
+from open_webui.models.tenants import Tenants
 from open_webui.utils.auth import get_verified_user
 
 log = logging.getLogger(__name__)
@@ -24,6 +25,10 @@ async def _can_access(agent, user) -> bool:
         agent.visibility == 'team'
         and bool(agent.team_id)
         and await Teams.can_see_team(agent.team_id, user.id)
+    ) or (
+        agent.visibility == 'tenant'
+        and bool(agent.tenant_id)
+        and await Tenants.is_member(agent.tenant_id, user.id)
     )
 
 
@@ -39,15 +44,20 @@ async def list_agents(
 ):
     if team_id and not await Teams.can_see_team(team_id, user.id):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=ERROR_MESSAGES.ACCESS_PROHIBITED)
-    return await Agents.list(user.id, team_id=team_id)
+    tenant_ids = await Tenants.tenant_ids_for_user(user.id)
+    return await Agents.list(user.id, team_id=team_id, tenant_ids=tenant_ids)
 
 
 @router.post('/')
 async def create_agent(form_data: AgentForm, user=Depends(get_verified_user)):
     if form_data.team_id and not await Teams.is_team_owner(form_data.team_id, user.id):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=ERROR_MESSAGES.ACCESS_PROHIBITED)
+    if form_data.tenant_id and not await Tenants.is_member(form_data.tenant_id, user.id):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=ERROR_MESSAGES.ACCESS_PROHIBITED)
     if form_data.visibility == 'team' and not form_data.team_id:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Team visibility requires team_id.')
+    if form_data.visibility == 'tenant' and not form_data.tenant_id:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Tenant visibility requires tenant_id.')
     return await Agents.create(form_data, user.id)
 
 

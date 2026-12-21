@@ -27,14 +27,14 @@
 | 0 — Audit & docs | ✅ Complete | Licensing confirmed under ≤50-user threshold; retrieval spike resolved (`VECTOR_DB` default = pgvector in slim mode, config.py:486); automations spike resolved (automations.py + editor UI exist) |
 | 1 — Design foundation | 🟡 Partial | Rebrand, brand tokens, obsidian themes, i18n sweep done. Auth/sidebar/dashboard redesign items not evidenced — inherited upstream UI largely unchanged |
 | 2 — Workspace hardening | 🟡 Audited 2026-12-21 | Search ✅ (`/chats/search` + snippet UI), export ✅ (chat JSON export, archived/folder export, share), error/empty states inherited upstream. **Missing: model comparison view** |
-| 3 — SaaS & multi-tenancy | ❌ Not started | No tenant/tenant_memberships models or tenant_id columns; single-tenant + teams only |
-| 4 — Model Hub & Agent Studio | 🟢 ~75% | Agent Studio CRUD, 10 templates, version snapshots, execution lifecycle, task execution, per-model usage. Missing: versions/executions UI, deep orchestration wiring, Model Hub provider health/cost view |
+| 3 — SaaS & multi-tenancy | 🟢 ~80% | `tenant`/`tenant_member` tables + migration, tenants router, Org Hub UI (`/workspace/tenants`), tenant subscriptions in billing resolution, `agent.tenant_id` + 'tenant' visibility (reference resource scoping), cross-tenant isolation tests (10 pass). Remaining: `tenant_id` on chat/file/knowledge/note/folder/workflow/marketplace_install (opt-in per ADR-003) |
+| 4 — Model Hub & Agent Studio | 🟢 ~90% | Agent Studio CRUD, 10 templates, version snapshots + history/restore UI, executions history UI, task execution, per-model usage on Model Hub + admin analytics. Orchestration decision recorded (ADR-008: stays on chat pipeline). Remaining: provider health view |
 | 5 — Knowledge & MCP | 🟢 ~90% | MCP Hub complete (vault, audit, toggles, tests). pgvector default; doc-authz gate verified via test_retrieval_access.py (10 pass) |
 | 6 — Automation & Marketplace | 🟢 ~85% | Automation editor/triggers/schedules (upstream), marketplace publish/review/install + resource cloning, workflow_execution metering |
 | 7 — Billing & analytics | 🟢 ~90% | Plans, quotas (chat/agent_execution/api_call/mcp_call/workflow_execution/storage_mb), team subs, admin analytics. Payment gateway deferred by design (ADR-006) |
-| 8 — Security, testing & production | 🟡 ~40% | Threat model, tenancy, deployment docs, prod compose, Dockerfile.prebuilt done. Missing: tenant isolation suite, MCP/agent security tests, backup/restore, load test |
+| 8 — Security, testing & production | 🟡 ~60% | Threat model, tenancy, deployment docs, prod compose, Dockerfile.prebuilt, backup/restore scripts, MCP/agent security tests, retrieval authz tests, agent tenant-isolation tests done. Missing: load test, tenant scoping on remaining resources, svelte-check baseline cleanup |
 
 ## Next
-- Phase 3 — SaaS & multi-tenancy (largest remaining backend phase; gates on tenant models + isolation tests).
-- Phase 8 remainder — isolation/security test suites, backup/restore, load test.
-- Phase 4 gaps — agent versions/executions UI, runner.py orchestration wiring decision (needs ADR).
+- Phase 3 remainder — `tenant_id` scoping on remaining resources (chat, file, knowledge, note, folder, workflow, marketplace_install) per ADR-003 opt-in pattern established on `agent`.
+- Phase 8 remainder — load test, svelte-check baseline cleanup (~5,565 errors), backup/restore live drill.
+- Phase 1 remainder — auth/sidebar/dashboard redesign (only rebrand/tokens shipped).
