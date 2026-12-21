@@ -20,6 +20,8 @@ docker compose -f docker-compose.prod.yaml --env-file .env.prod up -d --build
 
 Required env: `WEBUI_SECRET_KEY` (long random), `POSTGRES_PASSWORD`, `POSTGRES_USER`, `POSTGRES_DB`, `HAZARUS_PORT`, `ENABLE_SIGNUP=False` for private instances.
 
+Optional auth-page env: `TERMS_OF_SERVICE_URL`, `PRIVACY_POLICY_URL` (footer links, hidden when unset), `SMTP_HOST`/`SMTP_PORT`/`SMTP_USER`/`SMTP_PASSWORD`/`SMTP_FROM`/`SMTP_TLS` (password-reset emails; without SMTP the reset link is only returned in non-production).
+
 ## Database
 
 - Prod compose runs Postgres 16 internally; app connects via `DATABASE_URL`.
