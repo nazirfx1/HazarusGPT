@@ -29,6 +29,7 @@ from open_webui.models.teams import Teams
 from open_webui.models.oauth_sessions import OAuthSessions
 from open_webui.models.users import (
     InterfaceSettings,
+    UserDirectoryStatsResponse,
     UserGroupIdsListResponse,
     UserGroupIdsModel,
     UserInfoListResponse,
@@ -914,6 +915,14 @@ async def remove_deleted_user_tombstone(
     if not await DeletedUsers.remove(record_id, db=db):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Tombstone not found.')
     return True
+
+
+@router.get('/stats', response_model=UserDirectoryStatsResponse)
+async def get_user_directory_stats(
+    user=Depends(get_admin_user), db: AsyncSession = Depends(get_async_session)
+):
+    """Aggregate counters for the admin user directory page."""
+    return await Users.get_directory_stats(db=db)
 
 
 @router.get('/{user_id}', response_model=UserActiveResponse)
