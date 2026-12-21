@@ -155,20 +155,22 @@
 			</style>
 
 			<div class="splash-stage">
-				<div class="splash-glow"></div>
-				<svg class="splash-ring" viewBox="0 0 120 120" fill="none">
-					<circle class="splash-ring-track" cx="60" cy="60" r="54" />
-					<circle class="splash-ring-arc" cx="60" cy="60" r="54" />
-				</svg>
-				<img
-					class="splash-logo"
-					src="/static/logo.png"
-					alt=""
-					width="96"
-					height="96"
-					loading="eager"
-					fetchpriority="high"
-				/>
+				<div class="splash-emblem">
+					<div class="splash-glow"></div>
+					<svg class="splash-ring" viewBox="0 0 120 120" fill="none" aria-hidden="true">
+						<circle class="splash-ring-track" cx="60" cy="60" r="54" />
+						<circle class="splash-ring-arc" cx="60" cy="60" r="54" />
+					</svg>
+					<img
+						class="splash-logo"
+						src="/static/logo.png"
+						alt=""
+						width="96"
+						height="96"
+						loading="eager"
+						fetchpriority="high"
+					/>
+				</div>
 				<div class="splash-wordmark">HAZARUS</div>
 			</div>
 
@@ -217,6 +219,15 @@
 			gap: 1.25rem;
 		}
 
+		.splash-emblem {
+			position: relative;
+			width: 132px;
+			height: 132px;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+		}
+
 		.splash-glow {
 			position: absolute;
 			top: 50%;
@@ -248,11 +259,9 @@
 
 		.splash-ring {
 			position: absolute;
-			top: 50%;
-			left: 50%;
-			width: 132px;
-			height: 132px;
-			transform: translate(-50%, -50%);
+			inset: 0;
+			width: 100%;
+			height: 100%;
 		}
 
 		.splash-ring-track {
