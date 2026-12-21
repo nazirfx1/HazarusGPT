@@ -968,11 +968,19 @@ async def _send_verification_email(user: UserModel, db: AsyncSession) -> None:
 
 
 async def _send_signup_emails(user: UserModel, db: AsyncSession) -> None:
-    """Welcome/pending notices plus an email-verification link for new accounts."""
-    if user.role == 'pending':
-        schedule_pending_approval(user)
-    else:
-        schedule_welcome(user)
+    """Signup emails: verification link for unverified accounts, welcome otherwise.
+
+    Trusted provisioning paths (trusted-header, initial admin) pass
+    email_verified=True and are welcomed immediately — they have no
+    verification step. Public signups get only the verification email;
+    the welcome/pending notice is sent when they verify (see verify_email).
+    """
+    if user.email_verified:
+        if user.role == 'pending':
+            schedule_pending_approval(user)
+        else:
+            schedule_welcome(user)
+        return
 
     await _send_verification_email(user, db)
 
@@ -1260,6 +1268,11 @@ async def verify_email(
         raise HTTPException(400, 'This verification link has already been used.')
     if user:
         await Users.update_user_by_id(user.id, {'email_verified': True}, db=db)
+        # Verification unlocks the account — now send the welcome notice.
+        if user.role == 'pending':
+            schedule_pending_approval(user)
+        else:
+            schedule_welcome(user)
     return {'status': True}
 
 
