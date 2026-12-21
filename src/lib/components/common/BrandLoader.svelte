@@ -37,7 +37,7 @@
 		<div class="brand-loader-label">{label}</div>
 	{/if}
 	{#if dim.word}
-		<div class="brand-loader-wordmark">HAZARUS</div>
+		<div class="brand-loader-wordmark">HAZARUSGPT</div>
 	{/if}
 </div>
 
