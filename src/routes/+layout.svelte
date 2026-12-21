@@ -1298,7 +1298,7 @@
 		if (splash) {
 			const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 			const MIN_SPLASH_MS = 2600;
-			const elapsed = performance.now() - ((window as any).__splashStart ?? performance.now());
+			const elapsed = performance.now() - (window.__splashStart ?? performance.now());
 			const remaining = Math.max(0, MIN_SPLASH_MS - elapsed);
 			const dismiss = () => {
 				if (reduceMotion) {
