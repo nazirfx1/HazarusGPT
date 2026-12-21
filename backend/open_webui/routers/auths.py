@@ -58,10 +58,11 @@ from open_webui.models.auths import (
     SigninResult,
     SignupForm,
     UpdatePasswordForm,
+    VerificationRequiredResponse,
 )
 from open_webui.models.config import Config
 from open_webui.models.deleted_users import DeletedUsers
-from open_webui.models.email_verification import EmailVerificationTokens
+from open_webui.models.email_verification import VERIFICATION_TOKEN_TTL_SECONDS, EmailVerificationTokens
 from open_webui.models.groups import Groups
 from open_webui.models.oauth_sessions import OAuthSessions
 from open_webui.models.password_reset import PasswordResetTokens
@@ -671,6 +672,11 @@ async def authenticate_ldap(request, form_data, db, *, expected_user_id=None):
                         data={'role': user.role},
                     )
 
+                    # The directory vouches for the email address.
+                    verified = await Users.update_user_by_id(user.id, {'email_verified': True}, db=db)
+                    if verified:
+                        user = verified
+
                 except HTTPException:
                     raise
                 except Exception as err:
@@ -835,6 +841,7 @@ async def signin(
                     name,
                     db=db,
                     source='trusted_header',
+                    email_verified=True,
                 )
             except IntegrityError:
                 if not await Users.get_user_by_email(email.lower(), db=db):
@@ -892,6 +899,7 @@ async def signin(
                 'User',
                 db=db,
                 source='system',
+                email_verified=True,
             )
 
             authenticated = await Auths.authenticate_user(
@@ -941,12 +949,22 @@ async def signin(
         user, auth = authenticated if authenticated else (None, None)
 
     if user:
+        if not user.email_verified:
+            return await _handle_unverified_signin(user, db)
         return await create_signin_response(request, user, db, response, source=auth_source, auth=auth)
     else:
         raise HTTPException(400, detail=ERROR_MESSAGES.INVALID_CRED)
 
 
 # Sign Up
+
+
+async def _send_verification_email(user: UserModel, db: AsyncSession) -> None:
+    """Send (or resend) the email-verification link for an account."""
+    token = await EmailVerificationTokens.create(user.id, db=db)
+    base_url = ((await Config.get('webui.url')) or '').rstrip('/')
+    if base_url:
+        schedule_email_verification(user, f'{base_url}/auth?verify_token={token}')
 
 
 async def _send_signup_emails(user: UserModel, db: AsyncSession) -> None:
@@ -956,10 +974,25 @@ async def _send_signup_emails(user: UserModel, db: AsyncSession) -> None:
     else:
         schedule_welcome(user)
 
-    token = await EmailVerificationTokens.create(user.id, db=db)
-    base_url = ((await Config.get('webui.url')) or '').rstrip('/')
-    if base_url:
-        schedule_email_verification(user, f'{base_url}/auth?verify_token={token}')
+    await _send_verification_email(user, db)
+
+
+async def _handle_unverified_signin(user: UserModel, db: AsyncSession):
+    """Gate dashboard access on email verification.
+
+    Within the 24h window: resend the verification link and ask the client
+    to show the verify-email state. Past the window: delete the account
+    permanently so the identity must sign up again.
+    """
+    created_at = int(getattr(user, 'created_at', 0) or 0)
+    if time.time() - created_at > VERIFICATION_TOKEN_TTL_SECONDS:
+        await Auths.delete_auth_by_id(user.id, db=db)
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN,
+            detail='This account was not verified within 24 hours and has been removed. Please sign up again.',
+        )
+    await _send_verification_email(user, db)
+    return VerificationRequiredResponse()
 
 
 async def signup_handler(
@@ -971,6 +1004,7 @@ async def signup_handler(
     *,
     db: AsyncSession,
     source: str = 'api',
+    email_verified: bool = False,
 ) -> UserModel:
     """
     Core user-creation logic shared by the signup endpoint and
@@ -1007,6 +1041,11 @@ async def signup_handler(
         user.id,
         db=db,
     )
+
+    if email_verified:
+        verified = await Users.update_user_by_id(user.id, {'email_verified': True}, db=db)
+        if verified:
+            user = verified
 
     await publish_event(
         request,
@@ -1085,7 +1124,8 @@ async def signup(
             subject_type='user',
             data={'email': user.email},
         )
-        return await create_signin_response(request, user, db, response, source='password')
+        # No session is issued: the user must verify their email first.
+        return VerificationRequiredResponse()
     except HTTPException:
         raise
     except Exception as err:
@@ -1196,14 +1236,30 @@ async def verify_email(
     db: AsyncSession = Depends(get_async_session),
 ):
     """Consume an email-verification token and mark the user's email verified."""
-    token_row = await EmailVerificationTokens.get_valid(token, db=db)
-    if not token_row:
-        raise HTTPException(
-            400, 'This verification link is invalid or has expired. Please request a new one.'
-        )
+    token_row = await EmailVerificationTokens.get_by_token(token, db=db)
+    if token_row is None:
+        raise HTTPException(400, 'This verification link is invalid.')
+    if token_row.used_at is not None:
+        raise HTTPException(400, 'This verification link has already been used.')
 
-    await EmailVerificationTokens.consume(token_row.id, db=db)
-    await Users.update_user_by_id(token_row.user_id, {'email_verified': True}, db=db)
+    user = await Users.get_user_by_id(token_row.user_id, db=db)
+    now = int(time.time())
+
+    # The verification window is 24h from signup — enforced on the account,
+    # not just the token, so resends cannot extend it.
+    if user and not user.email_verified:
+        created_at = int(getattr(user, 'created_at', 0) or 0)
+        if now - created_at > VERIFICATION_TOKEN_TTL_SECONDS or token_row.expires_at < now:
+            await Auths.delete_auth_by_id(user.id, db=db)
+            raise HTTPException(
+                400,
+                'This verification link has expired and the account was removed. Please sign up again.',
+            )
+
+    if not await EmailVerificationTokens.consume(token_row.id, db=db):
+        raise HTTPException(400, 'This verification link has already been used.')
+    if user:
+        await Users.update_user_by_id(user.id, {'email_verified': True}, db=db)
     return {'status': True}
 
 
@@ -1392,6 +1448,8 @@ async def add_user(
         )
 
         if user:
+            # Admin-created accounts are vouched for by the administrator.
+            await Users.update_user_by_id(user.id, {'email_verified': True}, db=db)
             await apply_default_group_assignment(
                 await Config.get('ui.default_group_id'),
                 user.id,
