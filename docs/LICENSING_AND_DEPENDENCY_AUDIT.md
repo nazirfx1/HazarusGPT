@@ -33,7 +33,7 @@ The directive requires "complete Hazarus visual identity — never leave acciden
 
 ## 3. Trademark/branding assets to replace (when licensed)
 
-- `static/favicon*` (multiple sizes), `banner.png`, logo components in `src/lib/components/`, `index.html`/app title, `manifest`, email templates, `README*` headers, i18n brand strings, backend `WEBUI_NAME` env default.
+- `static/favicon*` (multiple sizes), `assets/upstream-banner.png`, logo components in `src/lib/components/`, `index.html`/app title, `manifest`, email templates, `README*` headers, i18n brand strings, backend `WEBUI_NAME` env default.
 
 ## 4. Open items
 

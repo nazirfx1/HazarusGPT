@@ -3,7 +3,7 @@
 services:
   open-webui:
     build:
-      context: .
+      context: ..
       dockerfile: Dockerfile
     image: hazarus-aie:${HAZARUS_VERSION:-latest}
     container_name: hazarus-aie

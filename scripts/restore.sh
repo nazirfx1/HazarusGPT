@@ -13,7 +13,7 @@
 #   ./scripts/restore.sh --db PATH --data PATH [OPTIONS] [--yes]
 #
 # Options:
-#   -f, --compose FILE   Compose file (default: docker-compose.prod.yaml)
+#   -f, --compose FILE   Compose file (default: deploy/docker-compose.prod.yaml)
 #   -e, --env-file FILE  Env file for docker compose (default: .env.prod if present)
 #   -v, --volume NAME    App data volume name (default: <project>_hazarus-data)
 #   -y, --yes            Skip the interactive confirmation
@@ -24,7 +24,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 cd "$REPO_ROOT"
 
-COMPOSE_FILE="docker-compose.prod.yaml"
+COMPOSE_FILE="deploy/docker-compose.prod.yaml"
 ENV_FILE=""
 DATA_VOLUME=""
 DB_FILE=""
