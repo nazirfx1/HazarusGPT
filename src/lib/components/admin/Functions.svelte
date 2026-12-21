@@ -182,7 +182,7 @@
 			// https://docs.openwebui.com/license.
 			toast.error(
 				$i18n.t(
-					'Hazarus version (v{{OPEN_WEBUI_VERSION}}) is lower than required version (v{{REQUIRED_VERSION}})',
+					'HazarusGPT version (v{{OPEN_WEBUI_VERSION}}) is lower than required version (v{{REQUIRED_VERSION}})',
 					{
 						OPEN_WEBUI_VERSION: WEBUI_VERSION,
 						REQUIRED_VERSION: manifest?.required_open_webui_version ?? '0.0.0'
@@ -241,7 +241,7 @@
 		// LICENSE covers this Hazarus Community wordmark.
 		// Do not alter, remove, obscure, or replace it except as LICENSE permits:
 		// https://docs.openwebui.com/license.
-		toast.success($i18n.t('Redirecting you to Hazarus Community'));
+		toast.success($i18n.t('Redirecting you to HazarusGPT Community'));
 
 		const url = 'https://openwebui.com';
 

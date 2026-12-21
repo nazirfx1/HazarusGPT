@@ -666,7 +666,7 @@
 									Do not alter, remove, obscure, or replace it except as LICENSE permits:
 									https://docs.openwebui.com/license. -->
 								{$i18n.t(
-									'Event names may change as Hazarus evolves. Use broad patterns like user.* for integrations that should continue across new related events.'
+									'Event names may change as HazarusGPT evolves. Use broad patterns like user.* for integrations that should continue across new related events.'
 								)}
 							</div>
 						</div>

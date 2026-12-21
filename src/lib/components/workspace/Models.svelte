@@ -301,7 +301,7 @@
 		// LICENSE covers this Hazarus Community wordmark.
 		// Do not alter, remove, obscure, or replace it except as LICENSE permits:
 		// https://docs.openwebui.com/license.
-		toast.success($i18n.t('Redirecting you to Hazarus Community'));
+		toast.success($i18n.t('Redirecting you to HazarusGPT Community'));
 
 		const url = 'https://openwebui.com';
 		const fullModel = getFullModel(model);

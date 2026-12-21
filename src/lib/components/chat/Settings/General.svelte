@@ -170,7 +170,7 @@
 						<!-- LICENSE covers this Hazarus wordmark.
 						Do not alter, remove, obscure, or replace it except as LICENSE permits:
 						https://docs.openwebui.com/license. -->
-						{$i18n.t('Help us translate Hazarus!')}
+						{$i18n.t('Help us translate HazarusGPT!')}
 					</a>
 				</div>
 			{/if}

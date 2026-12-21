@@ -118,7 +118,7 @@
 		if (closing) return;
 		bridge = new AppBridge(
 			null,
-			{ name: 'Hazarus', version: WEBUI_VERSION },
+			{ name: 'HazarusGPT', version: WEBUI_VERSION },
 			{
 				openLinks: {},
 				downloadFile: {},

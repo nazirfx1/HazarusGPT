@@ -20,7 +20,7 @@ log = logging.getLogger(__name__)
 
 class S3VectorClient(VectorDBBase):
     """
-    AWS S3 Vector integration for Hazarus Knowledge.
+    AWS S3 Vector integration for HazarusGPT Knowledge.
     """
 
     def __init__(self):
@@ -84,7 +84,7 @@ class S3VectorClient(VectorDBBase):
         if not isinstance(metadata, dict) or len(metadata) <= 10:
             return metadata
 
-        # Keep only the first 10 keys, prioritizing important ones based on actual Hazarus metadata
+        # Keep only the first 10 keys, prioritizing important ones based on actual HazarusGPT metadata
         important_keys = [
             'text',  # The actual document content
             'file_id',  # File ID
@@ -564,7 +564,7 @@ class S3VectorClient(VectorDBBase):
             log.debug("Retrieved %s vectors from collection '%s'", len(all_ids), collection_name)
 
             # Return in GetResult format
-            # The Hazarus GetResult expects lists of lists, so we wrap each list
+            # The HazarusGPT GetResult expects lists of lists, so we wrap each list
             if all_ids:
                 return GetResult(ids=[all_ids], documents=[all_documents], metadatas=[all_metadatas])
             else:

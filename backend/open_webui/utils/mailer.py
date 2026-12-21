@@ -1,7 +1,7 @@
 """Outbound email delivery for transactional messages.
 
 Templates live in ``backend/open_webui/templates/email/`` and extend
-``base.html`` (branded layout). The Hazarus logo is embedded inline as a
+``base.html`` (branded layout). The HazarusGPT logo is embedded inline as a
 CID attachment so it renders without a publicly hosted image URL.
 """
 

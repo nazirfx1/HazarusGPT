@@ -562,10 +562,10 @@
 				} else {
 					return e.name;
 				}
-			}, '')) + ' / Hazarus'}
+			}, '')) + ' / HazarusGPT'}
 	/>
 {:else}
-	<PageTitle title={(channel?.name ?? 'Channel') + ' / Hazarus'} />
+	<PageTitle title={(channel?.name ?? 'Channel') + ' / HazarusGPT'} />
 {/if}
 
 {#if !channel || messages === null}

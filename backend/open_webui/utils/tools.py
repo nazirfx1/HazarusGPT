@@ -2012,7 +2012,7 @@ async def get_machine_tools(
     background = is_saved_chat_id(session_id) and not metadata.get('automation_id') and not metadata.get('internal')
 
     headers.update(machine_headers(connection))
-    # Commands the model runs reach Hazarus back through the machine's tunnel, with `owui`.
+    # Commands the model runs reach HazarusGPT back through the machine's tunnel, with `owui`.
     from open_webui.utils.machines.tunnel import get_tunnel
 
     await get_tunnel(request, user, {**metadata, 'machine_id': machine_id})

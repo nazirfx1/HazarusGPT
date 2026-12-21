@@ -114,7 +114,7 @@ MIN_EVENT_NS = -(2**63)
 MAX_EVENT_NS = 2**63 - 1
 MIN_EVENT_YEAR = 1677
 MAX_EVENT_YEAR = 2262
-ICAL_PRODID = '-//Hazarus//Calendar//EN'
+ICAL_PRODID = '-//HazarusGPT//Calendar//EN'
 
 
 def _wall_time(value: dt.date, zone) -> str:

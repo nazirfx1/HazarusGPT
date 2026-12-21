@@ -416,7 +416,7 @@ https://github.com/open-webui/open-webui
         # LICENSE covers this Hazarus CLI identifier.
         # Do not alter, remove, obscure, or replace it except as LICENSE permits:
         # https://docs.openwebui.com/license.
-        print(f'Hazarus v{VERSION} - building the best AI user interface.\nhttps://github.com/open-webui/open-webui')
+        print(f'HazarusGPT v{VERSION} - building the best AI user interface.\nhttps://github.com/open-webui/open-webui')
 
 
 @asynccontextmanager
@@ -622,12 +622,12 @@ apply_jiter_request_json()
 # Do not alter, remove, obscure, or replace it except as LICENSE permits:
 # https://docs.openwebui.com/license.
 app = FastAPI(
-    title='Hazarus',
+    title=WEBUI_NAME,
     docs_url='/docs' if ENV == 'dev' else None,
     openapi_url='/openapi.json' if ENV == 'dev' else None,
     redoc_url=None,
     lifespan=lifespan,
-    # Hazarus already exports its own request metrics and error logs
+    # HazarusGPT already exports its own request metrics and error logs
     telemetry={'metrics': False, 'logs': False},
 )
 
@@ -640,7 +640,7 @@ async def recurrence_timeout_handler(request: Request, exc: RecurrenceEvaluation
 # Used by readiness checks to gate traffic until startup work is done.
 app.state.startup_complete = False
 
-# For Hazarus OIDC/OAuth2
+# For HazarusGPT OIDC/OAuth2
 oauth_manager = OAuthManager(app)
 app.state.oauth_manager = oauth_manager
 
@@ -2183,7 +2183,7 @@ async def generate_messages(
     pipeline, then converts the response back to Anthropic Messages format.
 
     Supports both streaming and non-streaming requests.
-    All models configured in Hazarus are accessible via this endpoint.
+    All models configured in HazarusGPT are accessible via this endpoint.
 
     Authentication: Supports both standard Authorization header and
     Anthropic's x-api-key header (via middleware translation).
@@ -2911,7 +2911,7 @@ async def get_app_changelog():
 @app.get('/api/usage')
 async def get_current_usage(user=Depends(get_verified_user)):
     """
-    Get current usage statistics for Hazarus.
+    Get current usage statistics for HazarusGPT.
     This is an experimental endpoint and subject to change.
     """
     try:
