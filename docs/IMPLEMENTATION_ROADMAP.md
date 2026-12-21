@@ -21,7 +21,7 @@ Build the token system + brand components *additively*; rebrand surfaces only wh
 - **Gate:** `npm run check` + `npm run test:frontend` green; visual QA both themes
 
 ## Phase 2 — Core AI workspace hardening
-**Status: Capability present, audit pending** — chat search/export/error states exist via inherited upstream features; the explicit audit/polish pass was never recorded (KNOWN_ISSUES #10).
+**Status: Audited 2026-12-21** — search and export verified present (upstream). Remaining deliverable: model comparison view — not yet built.
 Chat is already strong. Work = polish gaps: conversation search UX, export coverage, model comparison view, error/empty states audit. Mostly frontend + selective backend.
 
 ## Phase 3 — SaaS & multi-tenancy (largest backend phase)

@@ -26,7 +26,7 @@
 |---|---|---|
 | 0 — Audit & docs | ✅ Complete | Licensing confirmed under ≤50-user threshold; retrieval spike resolved (`VECTOR_DB` default = pgvector in slim mode, config.py:486); automations spike resolved (automations.py + editor UI exist) |
 | 1 — Design foundation | 🟡 Partial | Rebrand, brand tokens, obsidian themes, i18n sweep done. Auth/sidebar/dashboard redesign items not evidenced — inherited upstream UI largely unchanged |
-| 2 — Workspace hardening | 🟡 Capability present, audit pending | Chat search/export/error states exist via inherited upstream features; the phase's explicit audit/polish pass was never recorded |
+| 2 — Workspace hardening | 🟡 Audited 2026-12-21 | Search ✅ (`/chats/search` + snippet UI), export ✅ (chat JSON export, archived/folder export, share), error/empty states inherited upstream. **Missing: model comparison view** |
 | 3 — SaaS & multi-tenancy | ❌ Not started | No tenant/tenant_memberships models or tenant_id columns; single-tenant + teams only |
 | 4 — Model Hub & Agent Studio | 🟢 ~75% | Agent Studio CRUD, 10 templates, version snapshots, execution lifecycle, task execution, per-model usage. Missing: versions/executions UI, deep orchestration wiring, Model Hub provider health/cost view |
 | 5 — Knowledge & MCP | 🟢 ~90% | MCP Hub complete (vault, audit, toggles, tests). pgvector default; doc-authz gate verified via test_retrieval_access.py (10 pass) |
