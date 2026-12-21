@@ -38,6 +38,7 @@
 	import DeletedUsersList from '$lib/components/admin/Users/DeletedUsersList.svelte';
 	import UserStats from '$lib/components/admin/Users/UserStats.svelte';
 	import UserFilterBar from '$lib/components/admin/Users/UserFilterBar.svelte';
+	import UserDetailDrawer from '$lib/components/admin/Users/UserDetailDrawer.svelte';
 
 	import ConfirmDialog from '$lib/components/common/ConfirmDialog.svelte';
 
@@ -169,7 +170,7 @@
 			if (res && !signal.aborted) {
 				users = res.users;
 				total = res.total;
-				selectedIds = selectedIds.filter((id) => res.users.some((u) => u.id === id));
+				selectedIds = selectedIds.filter((id) => (res.users as any[]).some((u: any) => u.id === id));
 				if (show === 'active') adminUserCount.set(total);
 			}
 		} catch (err) {
@@ -205,10 +206,11 @@
 	$: sessionUserIsPrimaryAdmin = $user?.is_primary_admin ?? false;
 
 	let selectedIds: string[] = [];
-	let drawerUser = null;
+	let drawerUser: any = null;
 
-	$: allPageSelected = (users ?? []).length > 0 && users.every((u) => selectedIds.includes(u.id));
-	$: somePageSelected = (users ?? []).some((u) => selectedIds.includes(u.id));
+	$: allPageSelected =
+		(users ?? []).length > 0 && (users as any[]).every((u: any) => selectedIds.includes(u.id));
+	$: somePageSelected = (users as any[] | null)?.some((u: any) => selectedIds.includes(u.id)) ?? false;
 	$: groupNameById = Object.fromEntries(groups.map((g) => [g.id, g.name]));
 
 	const toggleUserSelected = (id: string) => {
@@ -219,13 +221,13 @@
 
 	const toggleSelectAll = () => {
 		if (!users?.length) return;
-		const ids = users.map((u) => u.id);
+		const ids = (users as any[]).map((u: any) => u.id);
 		selectedIds = allPageSelected
 			? selectedIds.filter((id) => !ids.includes(id))
 			: [...new Set([...selectedIds, ...ids])];
 	};
 
-	const groupLabels = (u) =>
+	const groupLabels = (u: any) =>
 		(u.group_ids ?? []).map((id) => groupNameById[id]).filter(Boolean) as string[];
 
 	const presenceClass = (lastActiveAt?: number | null) => {
@@ -271,7 +273,34 @@
 	sessionUser={$user}
 	on:save={async () => {
 		getUserList();
+		getStats();
 	}}
+/>
+
+<UserDetailDrawer
+	user={drawerUser}
+	sessionUser={$user}
+	isPrimaryAdmin={sessionUserIsPrimaryAdmin}
+	{groups}
+	onEdit={(u) => {
+		drawerUser = null;
+		selectedUser = u;
+		showEditUserModal = true;
+	}}
+	onArchive={(u) => {
+		drawerUser = null;
+		archiveUserHandler(u.id, !u.archived_at);
+	}}
+	onDelete={(u) => {
+		drawerUser = null;
+		selectedUser = u;
+		showDeleteConfirmDialog = true;
+	}}
+	onChanged={() => {
+		getUserList();
+		getStats();
+	}}
+	onClose={() => (drawerUser = null)}
 />
 
 <UserStats
