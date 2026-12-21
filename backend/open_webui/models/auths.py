@@ -131,6 +131,10 @@ class PendingUserResponse(BaseModel):
     next_step: Literal['pending'] = 'pending'
 
 
+class VerificationRequiredResponse(BaseModel):
+    next_step: Literal['verify_email'] = 'verify_email'
+
+
 class MfaStatusResponse(BaseModel):
     enabled: bool
     required: bool
@@ -175,7 +179,7 @@ class MfaRecoveryForm(MfaChallengeForm):
 
 
 SessionResult = BearerSessionUserResponse | SessionUserResponse
-SigninResult = SessionResult | MfaChallengeResponse | PendingUserResponse
+SigninResult = SessionResult | MfaChallengeResponse | PendingUserResponse | VerificationRequiredResponse
 
 
 class SigninForm(BaseModel):

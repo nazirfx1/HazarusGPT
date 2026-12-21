@@ -85,6 +85,18 @@ class _EmailVerificationTokens:
                 return None
             return model
 
+    async def get_by_token(self, token: str, db: AsyncSession | None = None) -> EmailVerificationTokenModel | None:
+        """Return the token row regardless of state (used/expired included)."""
+        if not token:
+            return None
+        async with get_async_db_context(db) as session:
+            row = (
+                await session.execute(
+                    select(EmailVerificationToken).where(EmailVerificationToken.token_hash == _hash_token(token))
+                )
+            ).scalar_one_or_none()
+            return EmailVerificationTokenModel.model_validate(row) if row else None
+
     async def consume(self, token_id: str, db: AsyncSession | None = None) -> bool:
         """Mark a token used. Returns False if it was already consumed."""
         async with get_async_db_context(db) as session:
