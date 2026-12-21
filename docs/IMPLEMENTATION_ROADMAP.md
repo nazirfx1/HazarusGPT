@@ -38,7 +38,7 @@ Chat is already strong. Work = polish gaps: conversation search UX, export cover
 - **Gate:** agent executes authorized task end-to-end; history recorded
 
 ## Phase 5 — Knowledge & MCP
-**Status: ~80%** — MCP Hub complete: server CRUD, tool discovery, credential vault (Fernet), per-tool toggles, connection tests, audit log, mcp_call metering/quota. pgvector is configured default; doc-level authz enforcement test unverified.
+**Status: ~90%** — MCP Hub complete: server CRUD, tool discovery, credential vault (Fernet), per-tool toggles, connection tests, audit log, mcp_call metering/quota. pgvector is configured default. Phase gate verified 2026-12-21: `test_retrieval_access.py` proves docs from unauthorized collections are unretrievable (10 cases pass); MCP tool-call blocking covered by `test_mcp_hub.py`.
 - Verify/extend `retrieval/` (pgvector decision), doc-level authz enforcement test
 - MCP Hub UI: server CRUD, tool discovery, per-tool toggles, credential vault, connection tests, audit log
 - **Gate:** unauthorized tool call blocked; doc from unauthorized collection unretrievable
