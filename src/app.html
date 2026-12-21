@@ -113,13 +113,10 @@
 				// LICENSE covers these Open WebUI splash logo assets.
 				// Do not alter, remove, obscure, or replace them except as LICENSE permits:
 				// https://docs.openwebui.com/license.
-				const preloadHref = document.documentElement.classList.contains('dark')
-					? '/static/splash-dark.png'
-					: '/static/splash.png';
 				const preload = document.createElement('link');
 				preload.rel = 'preload';
 				preload.as = 'image';
-				preload.href = preloadHref;
+				preload.href = '/static/logo.png';
 				preload.setAttribute('fetchpriority', 'high');
 				document.head.appendChild(preload);
 
@@ -150,53 +147,229 @@
 	<body data-sveltekit-preload-data="hover">
 		<div style="display: contents">%sveltekit.body%</div>
 
-		<div
-			id="splash-screen"
-			style="position: fixed; z-index: 100; top: 0; left: 0; width: 100%; height: 100%"
-		>
+		<div id="splash-screen" aria-hidden="true">
 			<style type="text/css" nonce="">
 				html {
 					overflow-y: scroll !important;
 				}
 			</style>
-			<script>
-				(() => {
-					const splash = document.getElementById('splash-screen');
-					const logo = document.createElement('img');
-					logo.id = 'logo';
-					logo.style =
-						'position: absolute; width: auto; height: 6rem; top: 44%; left: 50%; transform: translateX(-50%); display:block;';
-					logo.loading = 'eager';
-					logo.fetchPriority = 'high';
-					// LICENSE covers this Open WebUI splash logo.
-					// Do not alter, remove, obscure, or replace it except as LICENSE permits:
-					// https://docs.openwebui.com/license.
-					logo.src = document.documentElement.classList.contains('dark')
-						? '/static/splash-dark.png'
-						: '/static/splash.png';
-					logo.alt = '';
-					splash.prepend(logo);
-				})();
-			</script>
 
-			<!-- <span style="position: absolute; bottom: 32px; left: 50%; margin: -36px 0 0 -36px">
-				Footer content
-			</span> -->
+			<div class="splash-stage">
+				<div class="splash-glow"></div>
+				<svg class="splash-ring" viewBox="0 0 120 120" fill="none">
+					<circle class="splash-ring-track" cx="60" cy="60" r="54" />
+					<circle class="splash-ring-arc" cx="60" cy="60" r="54" />
+				</svg>
+				<img
+					class="splash-logo"
+					src="/static/logo.png"
+					alt=""
+					width="96"
+					height="96"
+					loading="eager"
+					fetchpriority="high"
+				/>
+				<div class="splash-wordmark">HAZARUS</div>
+			</div>
+
+			<div class="splash-progress"><div class="splash-progress-bar"></div></div>
 		</div>
 	</body>
 
 	<style type="text/css" nonce="">
 		html {
 			overflow-y: hidden !important;
+			overflow-x: hidden !important;
 			overscroll-behavior-y: none;
 		}
 
 		#splash-screen {
-			background: #fff;
+			position: fixed;
+			z-index: 100;
+			top: 0;
+			left: 0;
+			width: 100%;
+			height: 100%;
+			height: 100dvh;
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			justify-content: center;
+			background: #fafafa;
+			transition: opacity 0.4s ease, visibility 0.4s ease;
 		}
 
 		html.dark #splash-screen {
-			background: #000;
+			background: #09090b;
+		}
+
+		#splash-screen.splash-exit {
+			opacity: 0;
+			visibility: hidden;
+			pointer-events: none;
+		}
+
+		.splash-stage {
+			position: relative;
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			gap: 1.25rem;
+		}
+
+		.splash-glow {
+			position: absolute;
+			top: 50%;
+			left: 50%;
+			width: 220px;
+			height: 220px;
+			transform: translate(-50%, -50%);
+			background: radial-gradient(
+				circle,
+				rgba(220, 38, 38, 0.22) 0%,
+				rgba(220, 38, 38, 0.08) 45%,
+				transparent 70%
+			);
+			border-radius: 50%;
+			animation: splash-glow-pulse 2.6s ease-in-out infinite;
+		}
+
+		@keyframes splash-glow-pulse {
+			0%,
+			100% {
+				opacity: 0.55;
+				transform: translate(-50%, -50%) scale(0.85);
+			}
+			50% {
+				opacity: 1;
+				transform: translate(-50%, -50%) scale(1.15);
+			}
+		}
+
+		.splash-ring {
+			position: absolute;
+			top: 50%;
+			left: 50%;
+			width: 132px;
+			height: 132px;
+			transform: translate(-50%, -50%);
+		}
+
+		.splash-ring-track {
+			stroke: rgba(220, 38, 38, 0.12);
+			stroke-width: 1.5;
+		}
+
+		.splash-ring-arc {
+			stroke: #dc2626;
+			stroke-width: 2;
+			stroke-linecap: round;
+			stroke-dasharray: 339.3;
+			stroke-dashoffset: 339.3;
+			transform: rotate(-90deg);
+			transform-origin: center;
+			animation: splash-ring-draw 1.4s cubic-bezier(0.22, 1, 0.36, 1) 0.3s forwards;
+		}
+
+		@keyframes splash-ring-draw {
+			to {
+				stroke-dashoffset: 60;
+			}
+		}
+
+		.splash-logo {
+			position: relative;
+			width: 96px;
+			height: 96px;
+			border-radius: 22px;
+			animation: splash-logo-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+		}
+
+		@keyframes splash-logo-in {
+			from {
+				opacity: 0;
+				transform: scale(0.72);
+				filter: blur(10px);
+			}
+			to {
+				opacity: 1;
+				transform: scale(1);
+				filter: blur(0);
+			}
+		}
+
+		.splash-wordmark {
+			position: relative;
+			font-family: var(--font-primary, Inter, system-ui, sans-serif);
+			font-size: 0.8125rem;
+			font-weight: 600;
+			letter-spacing: 0.42em;
+			text-indent: 0.42em;
+			color: #dc2626;
+			opacity: 0;
+			animation: splash-wordmark-in 0.6s ease 0.9s forwards;
+		}
+
+		@keyframes splash-wordmark-in {
+			from {
+				opacity: 0;
+				transform: translateY(6px);
+			}
+			to {
+				opacity: 0.9;
+				transform: translateY(0);
+			}
+		}
+
+		.splash-progress {
+			position: absolute;
+			bottom: 0;
+			left: 0;
+			right: 0;
+			height: 2px;
+			overflow: hidden;
+			background: rgba(220, 38, 38, 0.08);
+		}
+
+		.splash-progress-bar {
+			position: absolute;
+			top: 0;
+			bottom: 0;
+			width: 35%;
+			background: linear-gradient(90deg, transparent, #dc2626, transparent);
+			animation: splash-progress-slide 1.6s ease-in-out infinite;
+		}
+
+		@keyframes splash-progress-slide {
+			0% {
+				left: -35%;
+			}
+			100% {
+				left: 100%;
+			}
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			.splash-glow,
+			.splash-ring-arc,
+			.splash-logo,
+			.splash-wordmark,
+			.splash-progress-bar {
+				animation: none;
+			}
+
+			.splash-ring-arc {
+				stroke-dashoffset: 60;
+			}
+
+			.splash-logo,
+			.splash-wordmark {
+				opacity: 1;
+			}
+
+			#splash-screen {
+				transition: none;
+			}
 		}
 	</style>
 </html>

@@ -84,7 +84,7 @@
 
 	import NotificationToast from '$lib/components/NotificationToast.svelte';
 	import SyncStatsModal from '$lib/components/chat/Settings/SyncStatsModal.svelte';
-	import Spinner from '$lib/components/common/Spinner.svelte';
+	import BrandLoader from '$lib/components/common/BrandLoader.svelte';
 	import MfaManagement from '$lib/components/auth/MfaManagement.svelte';
 	import { getOutputText } from '$lib/components/chat/Messages/structuredOutput';
 	import { getUserSettings } from '$lib/apis/users';
@@ -1294,7 +1294,16 @@
 
 		await tick();
 
-		document.getElementById('splash-screen')?.remove();
+		const splash = document.getElementById('splash-screen');
+		if (splash) {
+			const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+			if (reduceMotion) {
+				splash.remove();
+			} else {
+				splash.classList.add('splash-exit');
+				setTimeout(() => splash.remove(), 450);
+			}
+		}
 		loaded = true;
 
 		// Auto-show SyncStatsModal when opened with ?sync=true (from community)
@@ -1378,8 +1387,8 @@
 </a>
 
 {#if showRefresh}
-	<div class=" py-5">
-		<Spinner className="size-5" />
+	<div class="py-5">
+		<BrandLoader size="sm" />
 	</div>
 {/if}
 
