@@ -72,21 +72,9 @@
 	<main
 		id="main-content"
 		tabindex="-1"
-		class:pt-14={$config?.metadata?.auth_logo_position !== 'center'}
 		class="min-h-dvh w-full px-4 pb-4 flex flex-col items-center justify-center text-center"
 	>
 		<div class="my-auto w-full max-w-xs shrink-0">
-			{#if $config?.metadata?.auth_logo_position === 'center'}
-				<div class="flex justify-center mb-6">
-					<img
-						crossorigin="anonymous"
-						src="{WEBUI_BASE_URL}/static/favicon.png"
-						class="size-24 rounded-full"
-						alt="{$WEBUI_NAME} logo"
-					/>
-				</div>
-			{/if}
-
 			{#if $confirmation?.action === 'device'}
 				<ConfirmIdentity />
 			{:else if error}
@@ -107,19 +95,4 @@
 			{/if}
 		</div>
 	</main>
-
-	{#if !$config?.metadata?.auth_logo_position || $config?.metadata?.auth_logo_position === 'top-right'}
-		<div
-			class="absolute top-0 m-4 sm:m-10 z-50"
-			class:start-0={!$config?.metadata?.auth_logo_position}
-			class:end-0={$config?.metadata?.auth_logo_position === 'top-right'}
-		>
-			<img
-				crossorigin="anonymous"
-				src="{WEBUI_BASE_URL}/static/favicon.png"
-				class="w-6 rounded-full"
-				alt="{$WEBUI_NAME} logo"
-			/>
-		</div>
-	{/if}
 </div>

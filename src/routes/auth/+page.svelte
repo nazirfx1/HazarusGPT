@@ -629,20 +629,6 @@
 							id="auth-login-card"
 							class="auth-card my-auto w-full max-w-sm rounded-3xl border border-base-200 bg-base-0 p-6 shadow-sm dark:border-base-800 dark:bg-base-900 sm:max-w-[400px] sm:p-8"
 						>
-							{#if $config?.metadata?.auth_logo_position !== 'top-right'}
-								<div class="mb-6 flex justify-center">
-									<!-- LICENSE covers this Hazarus sign-in logo.
-									Do not alter, remove, obscure, or replace it except as LICENSE permits:
-									https://docs.openwebui.com/license. -->
-									<img
-										id="logo"
-										crossorigin="anonymous"
-										src="{WEBUI_BASE_URL}/static/favicon.png"
-										class="size-12 rounded-full"
-										alt="{$WEBUI_NAME} logo"
-									/>
-								</div>
-							{/if}
 							{#if verifyState !== 'idle'}
 								<div class="flex flex-col items-center text-center">
 									{#if verifyState === 'pending'}
@@ -1585,28 +1571,6 @@
 				</div>
 		</div>
 
-		{#if $config?.metadata?.auth_logo_position === 'top-right'}
-			<div
-				class="fixed top-0 m-10 z-50"
-				class:start-0={!$config?.metadata?.auth_logo_position}
-				class:end-0={$config?.metadata?.auth_logo_position === 'top-right'}
-			>
-				<div class="flex space-x-2">
-					<div class=" self-center">
-						<!-- LICENSE covers this Hazarus sign-in logo.
-						Do not alter, remove, obscure, or replace it except as LICENSE permits:
-						https://docs.openwebui.com/license. -->
-						<img
-							id="logo"
-							crossorigin="anonymous"
-							src="{WEBUI_BASE_URL}/static/favicon.png"
-							class=" w-6 rounded-full"
-							alt=""
-						/>
-					</div>
-				</div>
-			</div>
-		{/if}
 	{/if}
 </div>
 
