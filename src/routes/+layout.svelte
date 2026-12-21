@@ -1297,11 +1297,21 @@
 		const splash = document.getElementById('splash-screen');
 		if (splash) {
 			const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-			if (reduceMotion) {
-				splash.remove();
+			const MIN_SPLASH_MS = 2600;
+			const elapsed = performance.now() - ((window as any).__splashStart ?? performance.now());
+			const remaining = Math.max(0, MIN_SPLASH_MS - elapsed);
+			const dismiss = () => {
+				if (reduceMotion) {
+					splash.remove();
+				} else {
+					splash.classList.add('splash-exit');
+					setTimeout(() => splash.remove(), 2050);
+				}
+			};
+			if (remaining > 0) {
+				setTimeout(dismiss, remaining);
 			} else {
-				splash.classList.add('splash-exit');
-				setTimeout(() => splash.remove(), 2050);
+				dismiss();
 			}
 		}
 		loaded = true;
