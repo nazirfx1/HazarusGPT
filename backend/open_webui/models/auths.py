@@ -202,6 +202,20 @@ class UpdatePasswordForm(BaseModel):
     new_password: str
 
 
+class ForgotPasswordForm(BaseModel):
+    email: str
+
+    @field_validator('email')
+    @classmethod
+    def strip_email(cls, value: str) -> str:
+        return value.strip()
+
+
+class ResetPasswordForm(BaseModel):
+    token: str
+    new_password: str
+
+
 class SignupForm(BaseModel):
     name: str
     email: str

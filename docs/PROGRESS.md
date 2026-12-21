@@ -18,6 +18,7 @@
 | 2026-12-20 | Quota coverage: api_call metering + storage_mb enforcement | `3f92096` | API-key auth metering; storage cap at upload; 7 pytest cases pass |
 | 2026-12-21 | Agent task execution + per-model usage surfacing | `fa266a6` | /execute accepts task → server-side pipeline run; usage_by_model endpoint + Billing table; eslint clean; live-verified task_queued→failed lifecycle |
 | 2026-12-21 | MCP Hub depth + marketplace cloning + team billing + org analytics | `10595f4` | credential vault (Fernet), MCP audit log, per-tool toggles, install resource cloning, team-scoped subscriptions, mcp_call/workflow_execution metering, admin usage analytics; migration d1e2f3a4b5c6; 14 pytest pass; live-verified |
+| 2026-12-21 | ChatGPT-style auth redesign + forgot-password flow | this commit | two-step email-first sign-in/sign-up, password step with back nav, forgot/reset password screens; backend: password_reset_token table (migration c4d5e6f7a8b9), /auths/forgot-password + /auths/reset-password, SMTP env config + dev link fallback; 6 pytest pass; live-verified all flows |
 | 2026-12-21 | Docs reconciled against code (phase scorecard audit) | this commit | PROGRESS/KNOWN_ISSUES/ROADMAP updated; stale items resolved; missing-features list consolidated |
 
 ## Phase scorecard (reconciled 2026-12-21)
@@ -25,7 +26,7 @@
 | Phase | Status | Notes |
 |---|---|---|
 | 0 — Audit & docs | ✅ Complete | Licensing confirmed under ≤50-user threshold; retrieval spike resolved (`VECTOR_DB` default = pgvector in slim mode, config.py:486); automations spike resolved (automations.py + editor UI exist) |
-| 1 — Design foundation | 🟡 Partial | Rebrand, brand tokens, obsidian themes, i18n sweep done. Auth/sidebar/dashboard redesign items not evidenced — inherited upstream UI largely unchanged |
+| 1 — Design foundation | 🟡 Partial | Rebrand, brand tokens, obsidian themes, i18n sweep done. Auth page redesigned ChatGPT-style (two-step email-first, forgot/reset password). Sidebar/dashboard redesign items not evidenced — inherited upstream UI largely unchanged |
 | 2 — Workspace hardening | 🟡 Audited 2026-12-21 | Search ✅ (`/chats/search` + snippet UI), export ✅ (chat JSON export, archived/folder export, share), error/empty states inherited upstream. **Missing: model comparison view** |
 | 3 — SaaS & multi-tenancy | 🟢 ~80% | `tenant`/`tenant_member` tables + migration, tenants router, Org Hub UI (`/workspace/tenants`), tenant subscriptions in billing resolution, `agent.tenant_id` + 'tenant' visibility (reference resource scoping), cross-tenant isolation tests (10 pass). Remaining: `tenant_id` on chat/file/knowledge/note/folder/workflow/marketplace_install (opt-in per ADR-003) |
 | 4 — Model Hub & Agent Studio | 🟢 ~90% | Agent Studio CRUD, 10 templates, version snapshots + history/restore UI, executions history UI, task execution, per-model usage on Model Hub + admin analytics. Orchestration decision recorded (ADR-008: stays on chat pipeline). Remaining: provider health view |

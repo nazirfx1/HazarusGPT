@@ -37,6 +37,7 @@ from open_webui.env import (
     OAUTH_TOKEN_EXCHANGE_TRUSTED_CLIENT_IDS,
     WEBUI_AUTH,
     WEBUI_AUTH_SIGNOUT_REDIRECT_URL,
+    WEBUI_NAME,
     WEBUI_AUTH_TRUSTED_EMAIL_HEADER,
     WEBUI_AUTH_TRUSTED_GROUPS_HEADER,
     WEBUI_AUTH_TRUSTED_NAME_HEADER,
@@ -49,7 +50,9 @@ from open_webui.models.auths import (
     AddUserResponse,
     ApiKey,
     Auths,
+    ForgotPasswordForm,
     LdapForm,
+    ResetPasswordForm,
     SessionUserInfoResponse,
     SigninForm,
     SigninResult,
@@ -59,6 +62,7 @@ from open_webui.models.auths import (
 from open_webui.models.config import Config
 from open_webui.models.groups import Groups
 from open_webui.models.oauth_sessions import OAuthSessions
+from open_webui.models.password_reset import PasswordResetTokens
 from open_webui.models.users import (
     UpdateProfileForm,
     UserModel,
@@ -85,6 +89,7 @@ from open_webui.utils.auth import (
 )
 from open_webui.utils.groups import apply_default_group_assignment
 from open_webui.utils.json_codec import JSONCodec
+from open_webui.utils.mailer import dev_reset_url_allowed, send_password_reset_email
 from open_webui.utils.mfa import MFA_CONFIG_KEYS, MfaConfigForm, get_mfa_config, limit_account, update_mfa_config
 from open_webui.utils.misc import validate_email_format
 from open_webui.utils.rate_limit import RateLimiter
@@ -1036,6 +1041,99 @@ async def signup(
     except Exception as err:
         log.error(f'Signup error: {str(err)}')
         raise HTTPException(500, detail='An internal error occurred during signup.')
+
+
+# Password reset (forgot password)
+
+
+@router.post('/forgot-password', dependencies=[Depends(require_login_method)])
+async def forgot_password(
+    request: Request,
+    form_data: ForgotPasswordForm,
+    db: AsyncSession = Depends(get_async_session),
+):
+    """Request a password reset link. Always returns success to avoid
+    revealing whether an account exists (user enumeration)."""
+    if WEBUI_AUTH_TRUSTED_EMAIL_HEADER:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, detail=ERROR_MESSAGES.ACTION_PROHIBITED)
+    if not ENABLE_PASSWORD_AUTH:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, detail=ERROR_MESSAGES.ACTION_PROHIBITED)
+
+    email = form_data.email.lower()
+    if await signin_rate_limiter.is_limited(request.app.state.redis, 'forgot:' + email):
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=ERROR_MESSAGES.RATE_LIMIT_EXCEEDED,
+        )
+
+    user = await Users.get_user_by_email(email, db=db)
+    # Only users with a local password credential can reset via email.
+    auth = await Auths.get_auth_by_id(user.id, db=db) if user else None
+    if user and auth:
+        token = await PasswordResetTokens.create(user.id, db=db)
+        base_url = (await Config.get('webui.url')) or str(request.base_url).rstrip('/')
+        reset_url = f'{base_url}/auth?reset_token={token}'
+        sent = await send_password_reset_email(user.email, reset_url, WEBUI_NAME)
+        log.info('Password reset requested for user %s (email sent: %s)', user.id, sent)
+
+        if dev_reset_url_allowed():
+            # No SMTP configured in a non-production environment: hand the
+            # link back so the flow is testable end-to-end locally.
+            return {'status': True, 'dev_reset_url': reset_url}
+
+    return {'status': True}
+
+
+@router.post('/reset-password', dependencies=[Depends(require_login_method)])
+async def reset_password(
+    request: Request,
+    form_data: ResetPasswordForm,
+    db: AsyncSession = Depends(get_async_session),
+):
+    """Consume a reset token and set a new password."""
+    if WEBUI_AUTH_TRUSTED_EMAIL_HEADER:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, detail=ERROR_MESSAGES.ACTION_PROHIBITED)
+    if not ENABLE_PASSWORD_AUTH:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, detail=ERROR_MESSAGES.ACTION_PROHIBITED)
+
+    client_host = request.client.host if request.client else 'unknown'
+    if await signin_rate_limiter.is_limited(request.app.state.redis, 'reset:' + client_host):
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=ERROR_MESSAGES.RATE_LIMIT_EXCEEDED,
+        )
+
+    try:
+        validate_password(form_data.new_password)
+    except Exception as e:
+        raise HTTPException(400, detail=str(e))
+
+    token_row = await PasswordResetTokens.get_valid(form_data.token, db=db)
+    if not token_row:
+        raise HTTPException(
+            400, 'This password reset link is invalid or has expired. Please request a new one.'
+        )
+
+    hashed = await get_password_hash(form_data.new_password)
+    try:
+        success = await Auths.update_user_password_by_id(token_row.user_id, hashed, db=db)
+    except ValueError:
+        raise HTTPException(409, 'Authentication changed. Please try again.') from None
+    if not success:
+        raise HTTPException(400, detail=ERROR_MESSAGES.INVALID_TOKEN)
+
+    await PasswordResetTokens.consume(token_row.id, db=db)
+
+    from open_webui.socket.main import disconnect_user_sessions
+
+    await disconnect_user_sessions(token_row.user_id)
+    await publish_event(
+        request,
+        EVENTS.AUTH_PASSWORD_CHANGED,
+        subject_id=token_row.user_id,
+        subject_type='user',
+    )
+    return {'status': True}
 
 
 @router.post('/signout')

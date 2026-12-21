@@ -860,6 +860,17 @@ CUSTOM_API_KEY_HEADER = os.getenv('CUSTOM_API_KEY_HEADER', 'x-api-key')
 
 ENABLE_PASSWORD_VALIDATION = os.getenv('ENABLE_PASSWORD_VALIDATION', 'False').lower() == 'true'
 PASSWORD_HASH_ALGORITHM = os.getenv('PASSWORD_HASH_ALGORITHM', 'bcrypt').lower()
+
+# Password reset (forgot-password) email delivery.
+# When SMTP_HOST is unset, the reset link is logged and returned to the
+# caller only in non-production environments for local development.
+SMTP_HOST = os.getenv('SMTP_HOST', '')
+SMTP_PORT = int(os.getenv('SMTP_PORT', '587'))
+SMTP_USER = os.getenv('SMTP_USER', '')
+SMTP_PASSWORD = os.getenv('SMTP_PASSWORD', '')
+SMTP_FROM = os.getenv('SMTP_FROM', SMTP_USER or 'no-reply@localhost')
+SMTP_TLS = os.getenv('SMTP_TLS', 'starttls').lower()  # 'starttls' | 'ssl' | 'none'
+PASSWORD_RESET_TOKEN_TTL_SECONDS = int(os.getenv('PASSWORD_RESET_TOKEN_TTL_SECONDS', str(60 * 60)))
 PASSWORD_VALIDATION_REGEX_PATTERN = os.getenv(
     'PASSWORD_VALIDATION_REGEX_PATTERN',
     r'^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^\w\s]).{8,}$',
