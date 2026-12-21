@@ -298,25 +298,25 @@ class BillingTable:
             )
 
     async def usage_by_model(
-        self, owner_type: str, owner_id: str, days: int = 30, db: AsyncSession | None = None
+        self,
+        owner_type: str | None = None,
+        owner_id: str | None = None,
+        days: int = 30,
+        db: AsyncSession | None = None,
     ) -> list[dict]:
-        """Per-model usage breakdown: units plus token totals parsed from event metadata."""
+        """Per-model usage breakdown: units plus token totals parsed from event metadata.
+        Owner filters are optional — omitting both aggregates across all owners (admin view)."""
         since = int(time.time()) - days * 86400
         async with get_async_db_context(db) as db:
-            rows = (
-                (
-                    await db.execute(
-                        select(UsageEvent).where(
-                            UsageEvent.owner_type == owner_type,
-                            UsageEvent.owner_id == owner_id,
-                            UsageEvent.created_at >= since,
-                            UsageEvent.model.is_not(None),
-                        )
-                    )
-                )
-                .scalars()
-                .all()
+            stmt = select(UsageEvent).where(
+                UsageEvent.created_at >= since,
+                UsageEvent.model.is_not(None),
             )
+            if owner_type:
+                stmt = stmt.where(UsageEvent.owner_type == owner_type)
+            if owner_id:
+                stmt = stmt.where(UsageEvent.owner_id == owner_id)
+            rows = (await db.execute(stmt)).scalars().all()
         agg: dict = {}
         for row in rows:
             key = (row.model, row.resource)

@@ -108,6 +108,9 @@ export const getAdminUsage = (
 	return request<{ events: UsageEventRow[] }>(token, `/admin/usage?${params}`);
 };
 
+export const getAdminUsageByModel = (token: string, days = 30) =>
+	request<{ by_model: ModelUsage[] }>(token, `/admin/usage/by-model?days=${days}`);
+
 export const getAdminUsageRollup = (token: string, days = 30) =>
 	request<{ rollup: UsageRollupRow[] }>(token, `/admin/usage/rollup?days=${days}`);
 
