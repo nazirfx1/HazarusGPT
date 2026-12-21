@@ -26,5 +26,11 @@ Directive suggests LangGraph/Temporal. Existing agent runner + automations engin
 ## ADR-006 — Billing via provider abstraction, no real prices
 Plans (Free/Pro/Business/Enterprise) as data; metering hooks into existing analytics pipeline; payment gateway behind interface (Stripe adapter stubbed). No invented pricing — per directive.
 
+## ADR-008 — Agent Studio stays on the chat pipeline; runner.py is not the agent runtime
+**Status:** DECIDED 2026-12-21.
+`utils/agents/runner.py` is the *machine-agent* runtime — it executes provider CLIs (codex, claude-code, ACP agents) inside user-registered machines and requires `machine_id` + `provider`. Agent Studio agents are config-driven (instructions, model, tools, knowledge, guardrails) with no machine binding. Wiring Studio agents into runner.py would force machine provisioning per agent and conflate two product surfaces.
+**Decision:** `/agents/{id}/execute` continues to drive `CHAT_COMPLETION_HANDLER` with the agent's tools bound; multi-step behavior comes from the chat tool-calling loop, bounded by `max_steps`/`max_cost_micros`. Durable/scheduled agent work belongs to the automations engine (`workflow_execution` already metered). If agents later need durable long-running or multi-agent orchestration, revisit under ADR-005 (Temporal evaluation) rather than stretching runner.py.
+**Consequence:** KNOWN_ISSUES #7's "deep orchestration not wired" is a design boundary, not a defect. Agent versioning/executions UI shipped 2026-12-21.
+
 ## ADR-007 — Branch strategy
 All work on `Dev` (current). `main` untouched until milestone merges. Pre-push hook already enforces Dev-only pushes.
