@@ -29,7 +29,7 @@
 | 2 — Workspace hardening | 🟡 Capability present, audit pending | Chat search/export/error states exist via inherited upstream features; the phase's explicit audit/polish pass was never recorded |
 | 3 — SaaS & multi-tenancy | ❌ Not started | No tenant/tenant_memberships models or tenant_id columns; single-tenant + teams only |
 | 4 — Model Hub & Agent Studio | 🟢 ~75% | Agent Studio CRUD, 10 templates, version snapshots, execution lifecycle, task execution, per-model usage. Missing: versions/executions UI, deep orchestration wiring, Model Hub provider health/cost view |
-| 5 — Knowledge & MCP | 🟢 ~80% | MCP Hub complete (vault, audit, toggles, tests). pgvector is the configured default; doc-level authz enforcement test still unverified |
+| 5 — Knowledge & MCP | 🟢 ~90% | MCP Hub complete (vault, audit, toggles, tests). pgvector default; doc-authz gate verified via test_retrieval_access.py (10 pass) |
 | 6 — Automation & Marketplace | 🟢 ~85% | Automation editor/triggers/schedules (upstream), marketplace publish/review/install + resource cloning, workflow_execution metering |
 | 7 — Billing & analytics | 🟢 ~90% | Plans, quotas (chat/agent_execution/api_call/mcp_call/workflow_execution/storage_mb), team subs, admin analytics. Payment gateway deferred by design (ADR-006) |
 | 8 — Security, testing & production | 🟡 ~40% | Threat model, tenancy, deployment docs, prod compose, Dockerfile.prebuilt done. Missing: tenant isolation suite, MCP/agent security tests, backup/restore, load test |
