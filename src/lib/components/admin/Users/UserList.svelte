@@ -120,6 +120,7 @@
 		orderBy === key ? (direction === 'asc' ? 'ascending' : 'descending') : 'none';
 
 	const setSortKey = (key) => {
+		selectedIds = [];
 		if (orderBy === key) {
 			direction = direction === 'asc' ? 'desc' : 'asc';
 		} else {
@@ -168,6 +169,7 @@
 			if (res && !signal.aborted) {
 				users = res.users;
 				total = res.total;
+				selectedIds = selectedIds.filter((id) => res.users.some((u) => u.id === id));
 				if (show === 'active') adminUserCount.set(total);
 			}
 		} catch (err) {
@@ -179,6 +181,7 @@
 		searchController?.abort();
 		clearTimeout(searchDebounceTimer);
 		searchDebounceTimer = setTimeout(() => {
+			selectedIds = [];
 			if (page !== 1) {
 				page = 1;
 			} else {
@@ -189,6 +192,7 @@
 
 	// Filters restart from the first page; changing the page fetches on its own.
 	const applyFilters = () => {
+		selectedIds = [];
 		if (page !== 1) {
 			page = 1;
 		} else {
@@ -199,6 +203,38 @@
 	// The rows' each binds `user`, so the signed-in user's id is read out here.
 	$: sessionUserId = $user?.id;
 	$: sessionUserIsPrimaryAdmin = $user?.is_primary_admin ?? false;
+
+	let selectedIds: string[] = [];
+	let drawerUser = null;
+
+	$: allPageSelected = (users ?? []).length > 0 && users.every((u) => selectedIds.includes(u.id));
+	$: somePageSelected = (users ?? []).some((u) => selectedIds.includes(u.id));
+	$: groupNameById = Object.fromEntries(groups.map((g) => [g.id, g.name]));
+
+	const toggleUserSelected = (id: string) => {
+		selectedIds = selectedIds.includes(id)
+			? selectedIds.filter((x) => x !== id)
+			: [...selectedIds, id];
+	};
+
+	const toggleSelectAll = () => {
+		if (!users?.length) return;
+		const ids = users.map((u) => u.id);
+		selectedIds = allPageSelected
+			? selectedIds.filter((id) => !ids.includes(id))
+			: [...new Set([...selectedIds, ...ids])];
+	};
+
+	const groupLabels = (u) =>
+		(u.group_ids ?? []).map((id) => groupNameById[id]).filter(Boolean) as string[];
+
+	const presenceClass = (lastActiveAt?: number | null) => {
+		if (!lastActiveAt) return 'bg-base-300 dark:bg-base-700';
+		const diff = Date.now() / 1000 - lastActiveAt;
+		if (diff < 300) return 'bg-green-500';
+		if (diff < 86400) return 'bg-amber-400';
+		return 'bg-base-300 dark:bg-base-700';
+	};
 
 	$: if (page !== null && orderBy !== null && direction !== null) {
 		getUserList();
@@ -254,7 +290,10 @@
 				? 'bg-white text-base-900 shadow-sm dark:bg-base-800 dark:text-base-100'
 				: 'text-base-500 hover:text-base-800 dark:text-base-400 dark:hover:text-base-200'}"
 			aria-pressed={view === tab.id}
-			on:click={() => (view = tab.id as 'users' | 'deleted')}
+			on:click={() => {
+				selectedIds = [];
+				view = tab.id as 'users' | 'deleted';
+			}}
 		>
 			{tab.label}
 		</button>
@@ -312,6 +351,16 @@
 				class="text-xs text-base-800 uppercase bg-transparent dark:text-base-200 [&_button]:uppercase"
 			>
 				<tr class=" border-b-[1.5px] border-base-50 dark:border-base-850/30">
+					<th scope="col" class="w-9 px-2 py-1.5">
+						<input
+							type="checkbox"
+							class="size-3.5 cursor-pointer accent-base-900 dark:accent-base-100"
+							checked={allPageSelected}
+							aria-label={$i18n.t('Select all users on this page')}
+							on:change={toggleSelectAll}
+							on:click|stopPropagation
+						/>
+					</th>
 					<th
 						scope="col"
 						class="font-normal select-none"
@@ -366,34 +415,6 @@
 							{/if}
 						</button>
 					</th>
-					<th
-						scope="col"
-						class="font-normal select-none"
-						aria-sort={sortState('email', orderBy, direction)}
-					>
-						<button
-							type="button"
-							class="flex w-full gap-1.5 items-center px-2.5 py-1.5"
-							on:click={() => setSortKey('email')}
-						>
-							{$i18n.t('Email')}
-
-							{#if orderBy === 'email'}
-								<span class="font-normal"
-									>{#if direction === 'asc'}
-										<ChevronUp className="size-2" />
-									{:else}
-										<ChevronDown className="size-2" />
-									{/if}
-								</span>
-							{:else}
-								<span class="invisible">
-									<ChevronUp className="size-2" />
-								</span>
-							{/if}
-						</button>
-					</th>
-
 					<!-- Not sortable: counted per page from each user's memberships. -->
 					<th scope="col" class="px-2.5 py-1.5 font-normal text-start select-none"
 						>{$i18n.t('Groups')}</th
@@ -466,9 +487,27 @@
 			</thead>
 			<tbody bind:this={listElement} class="">
 				{#each users as user (user.id)}
-					<tr class="dark:border-base-850 text-xs">
+					<tr
+						class="dark:border-base-850 text-xs cursor-pointer transition-colors hover:bg-base-50 dark:hover:bg-base-850/40 {selectedIds.includes(
+							user.id
+						)
+							? 'bg-base-50 dark:bg-base-850/60'
+							: ''}"
+						aria-selected={selectedIds.includes(user.id)}
+						on:click={() => (drawerUser = user)}
+					>
+						<td class="px-3 py-1.5 w-9" on:click|stopPropagation>
+							<input
+								type="checkbox"
+								class="size-3.5 cursor-pointer accent-base-900 dark:accent-base-100"
+								checked={selectedIds.includes(user.id)}
+								aria-label={$i18n.t('Select {{name}}', { name: user.name })}
+								on:change={() => toggleUserSelected(user.id)}
+							/>
+						</td>
 						<td class="px-3 py-1.5 font-normal text-base-900 dark:text-base-0 max-w-48">
 							<div class="flex items-center gap-2">
+								<span class="flex shrink-0" on:click|stopPropagation>
 								<ProfilePreview {user} side="right" align="center" sideOffset={6}>
 									<img
 										class="rounded-full size-5.5 object-cover flex-shrink-0"
@@ -483,26 +522,25 @@
 										}}
 									/>
 								</ProfilePreview>
+								</span>
 
-								<div class="font-normal truncate">{user.name}</div>
-
-								{#if user.archived_at}
-									<span class="shrink-0 text-base-500 dark:text-base-400"
-										>{$i18n.t('Archived')}</span
-									>
-								{:else if user?.last_active_at && Date.now() / 1000 - user.last_active_at < 180}
-									<div>
-										<span class="relative flex size-1.5">
+								<div class="min-w-0">
+									<div class="flex items-center gap-1.5">
+										<span class="font-normal truncate">{user.name}</span>
+										{#if user.archived_at}
 											<span
-												class="absolute inline-flex h-full w-full motion-safe:animate-ping rounded-full bg-green-400 opacity-75"
-											></span>
-											<span class="relative inline-flex size-1.5 rounded-full bg-green-500"></span>
-										</span>
+												class="shrink-0 rounded-full bg-base-500/10 px-1.5 py-px text-[0.625rem] font-medium text-base-500 dark:bg-base-0/10 dark:text-base-400"
+												>{$i18n.t('Archived')}</span
+											>
+										{/if}
 									</div>
-								{/if}
+									<div class="truncate text-[0.6875rem] text-base-400 dark:text-base-500">
+										{user.email}
+									</div>
+								</div>
 							</div>
 						</td>
-						<td class="px-3 py-1.5 min-w-[5rem] w-20">
+						<td class="px-3 py-1.5 min-w-[5rem] w-20" on:click|stopPropagation>
 							<button
 								class="-ms-1.25 inline-flex items-center rounded-xs px-1.25 py-px text-xs font-normal leading-4 capitalize transition {roleClass(
 									user.role
@@ -516,23 +554,41 @@
 								{$i18n.t(user.role)}
 							</button>
 						</td>
-						<td class=" px-3 py-1.5 max-w-48 truncate"> {user.email} </td>
-						<td class="px-3 py-1.5 tabular-nums">{user.group_ids?.length ?? 0}</td>
+						<td class="px-3 py-1.5 max-w-40">
+							{#if groupLabels(user).length > 0}
+								<span class="truncate">{groupLabels(user)[0]}</span>
+								{#if groupLabels(user).length > 1}
+									<span class="text-base-400 dark:text-base-500"
+										>+{groupLabels(user).length - 1}</span
+									>
+								{/if}
+							{:else}
+								<span class="text-base-300 dark:text-base-700">—</span>
+							{/if}
+						</td>
 						{#if $config?.features?.enable_teams}
 							<td class="px-3 py-1.5 tabular-nums">{user.team_ids?.length ?? 0}</td>
 						{/if}
 
 						<td class=" px-3 py-1.5">
-							<Tooltip
-								content={new Date(user.last_active_at * 1000).toLocaleString($i18n.language, {
-									dateStyle: 'medium',
-									timeStyle: 'long'
-								})}
-							>
-								{dayjs(user.last_active_at * 1000)
-									.locale($i18n.language)
-									.fromNow()}
-							</Tooltip>
+							<div class="flex items-center gap-1.5">
+								<span class="inline-block size-1.5 rounded-full {presenceClass(user.last_active_at)}"
+								></span>
+								<Tooltip
+									content={user.last_active_at
+										? new Date(user.last_active_at * 1000).toLocaleString($i18n.language, {
+												dateStyle: 'medium',
+												timeStyle: 'long'
+											})
+										: $i18n.t('Never')}
+								>
+									{user.last_active_at
+										? dayjs(user.last_active_at * 1000)
+												.locale($i18n.language)
+												.fromNow()
+										: '—'}
+								</Tooltip>
+							</div>
 						</td>
 
 						<td class=" px-3 py-1.5">
@@ -541,7 +597,7 @@
 								.format('LL')}
 						</td>
 
-						<td class="px-3 py-1.5 text-end">
+						<td class="px-3 py-1.5 text-end" on:click|stopPropagation>
 							<div class="flex justify-end w-full">
 								<Dropdown closeOnSelect align="end">
 									<button
