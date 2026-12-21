@@ -22,6 +22,7 @@
 		type AgentTemplate,
 		type AgentVersion
 	} from '$lib/apis/agents';
+	import { getMyTenants, type Tenant } from '$lib/apis/tenants';
 	import ConfirmDialog from '$lib/components/common/ConfirmDialog.svelte';
 	import Modal from '$lib/components/common/Modal.svelte';
 	import Spinner from '$lib/components/common/Spinner.svelte';
@@ -31,6 +32,7 @@
 
 	let agents: Agent[] = [];
 	let templates: AgentTemplate[] = [];
+	let tenants: Tenant[] = [];
 	let loading = true;
 	let query = '';
 
@@ -64,7 +66,8 @@
 			max_steps: 20,
 			max_cost_micros: 0,
 			memory_enabled: false,
-			visibility: 'private'
+			visibility: 'private',
+			tenant_id: null
 		};
 	}
 
@@ -82,12 +85,14 @@
 	async function load() {
 		loading = true;
 		try {
-			const [list, tpls] = await Promise.all([
+			const [list, tpls, orgs] = await Promise.all([
 				getAgents(getAccessToken()),
-				getAgentTemplates(getAccessToken()).catch(() => [])
+				getAgentTemplates(getAccessToken()).catch(() => []),
+				getMyTenants(getAccessToken()).catch(() => [])
 			]);
 			agents = list;
 			templates = tpls;
+			tenants = orgs;
 		} catch (e) {
 			toast.error(typeof e === 'string' ? e : $i18n.t('Failed to load agents.'));
 		} finally {
@@ -121,7 +126,8 @@
 			max_steps: agent.max_steps,
 			max_cost_micros: agent.max_cost_micros,
 			memory_enabled: agent.memory_enabled,
-			visibility: agent.visibility
+			visibility: agent.visibility,
+			tenant_id: agent.tenant_id
 		};
 		showEditor = true;
 	}
@@ -433,10 +439,32 @@
 					>
 						<option value="private">{$i18n.t('Private')}</option>
 						<option value="team">{$i18n.t('Team')}</option>
+						{#if tenants.length > 0}
+							<option value="tenant">{$i18n.t('Organization')}</option>
+						{/if}
 						<option value="public">{$i18n.t('Public')}</option>
 					</select>
 				</label>
 			</div>
+			{#if tenants.length > 0}
+				<label class="flex flex-col gap-1 text-sm">
+					<span class="text-base-600 dark:text-base-300">{$i18n.t('Organization')}</span>
+					<select
+						bind:value={form.tenant_id}
+						class="rounded-lg border border-base-300 bg-base-0 px-3 py-1.5 text-sm dark:border-base-700 dark:bg-base-900"
+					>
+						<option value={null}>{$i18n.t('Personal (no organization)')}</option>
+						{#each tenants as tenant (tenant.id)}
+							<option value={tenant.id}>{tenant.name}</option>
+						{/each}
+					</select>
+					{#if form.visibility === 'tenant' && !form.tenant_id}
+						<span class="text-xs text-amber-600 dark:text-amber-400"
+							>{$i18n.t('Organization visibility requires selecting an organization.')}</span
+						>
+					{/if}
+				</label>
+			{/if}
 			<label class="flex items-center gap-2 text-sm text-base-700 dark:text-base-200">
 				<input type="checkbox" bind:checked={form.memory_enabled} class="size-4 accent-brand-red" />
 				{$i18n.t('Enable memory')}

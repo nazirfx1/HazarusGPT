@@ -25,14 +25,14 @@ Build the token system + brand components *additively*; rebrand surfaces only wh
 Chat is already strong. Work = polish gaps: conversation search UX, export coverage, model comparison view, error/empty states audit. Mostly frontend + selective backend.
 
 ## Phase 3 — SaaS & multi-tenancy (largest backend phase)
-**Status: Not started** — no tenant/tenant_memberships models or tenant_id columns exist; single-tenant + teams only (KNOWN_ISSUES #5).
-- `tenants`, `tenant_memberships` models + Alembic migration
-- Tenant scoping in `access_control.py`; `tenant_id` on tenant-owned resources
-- Organization Hub UI on top of existing teams/groups
-- **Gate:** cross-tenant isolation test suite (release-blocking per directive)
+**Status: ~80%** — `tenant`/`tenant_member` models + Alembic migrations (`f6a7b8c9d0e1`, `c3d4e5f6a7b8`), tenants router, Org Hub UI (`/workspace/tenants`), tenant subscriptions via `Billing.resolve_owner`, `agent.tenant_id` + `tenant` visibility as reference resource scoping, isolation tests in `test_tenants.py` (10 pass). Remaining: `tenant_id` on chat/file/knowledge/note/folder/workflow/marketplace_install.
+- ~~`tenants`, `tenant_memberships` models + Alembic migration~~ ✅ (`tenant`, `tenant_member`)
+- ~~Tenant scoping in authorization layer; `tenant_id` on tenant-owned resources~~ 🟡 service-layer enforcement live for agents; remaining resources opt-in
+- ~~Organization Hub UI~~ ✅ `/workspace/tenants`
+- **Gate:** cross-tenant isolation test suite — 🟡 agent-scope tests pass; extend as resources gain `tenant_id`
 
 ## Phase 4 — Model Hub & Agent Studio
-**Status: ~75%** — Agent Studio CRUD, 10 templates, version snapshots (backend), execution lifecycle + guardrails, task execution, per-model usage metering done. Missing: versions/executions UI, deep orchestration wiring (runner.py is machine-agent runtime, not wired to Agent Studio — needs ADR), Model Hub provider health/cost view.
+**Status: ~90%** — Agent Studio CRUD, 10 templates, version snapshots + history/restore UI, executions history UI, guardrails, task execution, per-model usage on Model Hub + admin analytics done. Orchestration decision recorded (ADR-008: Agent Studio stays on chat pipeline; `utils/agents/runner.py` is the machine-agent runtime). Remaining: provider health view.
 - Model Hub: provider health/cost/usage surfacing on existing models router
 - Agent Studio: product UI over `utils/agents/runner.py` — creation form, templates (10 listed), versioning, execution history, permission gates
 - **Gate:** agent executes authorized task end-to-end; history recorded
@@ -55,7 +55,7 @@ Chat is already strong. Work = polish gaps: conversation search UX, export cover
 - Org analytics filters (date/org/user/provider/model)
 
 ## Phase 8 — Security, testing & production
-**Status: ~40%** — threat model/tenancy/deployment docs, prod compose, Dockerfile.prebuilt done. Missing: tenant isolation suite, MCP/agent security tests, backup/restore scripts, load test, svelte-check baseline cleanup (~5,565 errors).
+**Status: ~60%** — threat model/tenancy/deployment docs, prod compose, Dockerfile.prebuilt, backup/restore scripts (`scripts/backup.sh`, `scripts/restore.sh`), MCP/agent security tests, retrieval doc-authz tests, agent tenant-isolation tests done. Missing: load test, tenant scoping on remaining resources, svelte-check baseline cleanup (~5,565 errors).
 - Tenant isolation suite, MCP security tests, agent permission tests
 - OWASP/LLM threat model docs (`SECURITY_ARCHITECTURE.md`, `THREAT_MODEL.md`, `DATA_PROTECTION.md`, `INCIDENT_RESPONSE.md`)
 - Docker dev/staging/prod compose split, backup/restore scripts, load test

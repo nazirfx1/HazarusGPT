@@ -1,12 +1,13 @@
 import { WEBUI_API_BASE_URL } from '$lib/constants';
 
-export type AgentVisibility = 'private' | 'team' | 'public';
+export type AgentVisibility = 'private' | 'team' | 'tenant' | 'public';
 export type AgentStatus = 'active' | 'disabled' | 'archived';
 
 export type Agent = {
 	id: string;
 	user_id: string;
 	team_id: string | null;
+	tenant_id: string | null;
 	name: string;
 	description: string | null;
 	instructions: string;
@@ -68,6 +69,7 @@ export type AgentForm = {
 	memory_enabled?: boolean;
 	visibility?: AgentVisibility;
 	team_id?: string | null;
+	tenant_id?: string | null;
 	template_id?: string | null;
 };
 

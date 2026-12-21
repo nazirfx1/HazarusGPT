@@ -278,6 +278,19 @@
 								<span>{$i18n.t('Billing')}</span>
 							</a>
 
+							<a
+								draggable="false"
+								data-sveltekit-keepfocus
+								aria-current={activeWorkspaceSection === 'tenants' ? 'page' : null}
+								class="min-w-fit px-1 text-sm inline-flex items-center gap-1 {activeWorkspaceSection ===
+								'tenants'
+									? 'text-base-900 dark:text-base-100'
+									: 'text-base-300 dark:text-base-600 hover:text-base-700 dark:hover:text-base-0'} transition select-none"
+								href="/workspace/tenants"
+							>
+								<span>{$i18n.t('Organizations')}</span>
+							</a>
+
 							{#if $config?.features?.enable_tools && ($user?.role === 'admin' || $user?.permissions?.workspace?.tools)}
 								<a
 									draggable="false"

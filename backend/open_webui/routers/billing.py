@@ -35,6 +35,12 @@ async def set_my_subscription(form_data: SubscriptionForm, user=Depends(get_veri
         # Only team owners may manage the team's subscription.
         if not await Teams.is_team_owner(owner_id, user.id):
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=ERROR_MESSAGES.ACCESS_PROHIBITED)
+    elif owner_type == 'tenant':
+        # Tenant owners/admins manage the tenant subscription.
+        from open_webui.models.tenants import Tenants
+
+        if not await Tenants.is_admin(owner_id, user.id):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=ERROR_MESSAGES.ACCESS_PROHIBITED)
     elif owner_type != 'user' or owner_id != user.id:
         # Managing someone else's personal subscription requires admin.
         get_admin_user(user)
@@ -113,6 +119,11 @@ async def record_usage(form_data: UsageEventForm, user=Depends(get_verified_user
     owner_id = form_data.owner_id or user.id
     if form_data.owner_type == 'team':
         if not await Teams.is_team_owner(owner_id, user.id):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=ERROR_MESSAGES.ACCESS_PROHIBITED)
+    elif form_data.owner_type == 'tenant':
+        from open_webui.models.tenants import Tenants
+
+        if not await Tenants.is_admin(owner_id, user.id):
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=ERROR_MESSAGES.ACCESS_PROHIBITED)
     elif owner_id != user.id:
         get_admin_user(user)

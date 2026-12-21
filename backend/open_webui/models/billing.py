@@ -345,6 +345,11 @@ class BillingTable:
             for team_id in sorted(await Teams.get_team_ids_by_member_id(user_id, db=db)):
                 if await self.get_subscription('team', team_id, db):
                     return 'team', team_id
+            from open_webui.models.tenants import Tenants
+
+            for tenant_id in sorted(await Tenants.tenant_ids_for_user(user_id, db=db)):
+                if await self.get_subscription('tenant', tenant_id, db):
+                    return 'tenant', tenant_id
             return 'user', user_id
 
     async def check_user_quota(
