@@ -14,7 +14,13 @@
 	import { toast } from 'svelte-sonner';
 
 	import { getBackendConfig } from '$lib/apis';
-	import { getUsers, deleteUserById, archiveUserById } from '$lib/apis/users';
+	import {
+		getUsers,
+		deleteUserById,
+		archiveUserById,
+		getUserStats,
+		type UserDirectoryStats
+	} from '$lib/apis/users';
 	import { getGroups } from '$lib/apis/groups';
 
 	import Pagination from '$lib/components/common/Pagination.svelte';
@@ -30,6 +36,7 @@
 	import EditUserModal from '$lib/components/admin/Users/UserList/EditUserModal.svelte';
 	import AddUserModal from '$lib/components/admin/Users/UserList/AddUserModal.svelte';
 	import DeletedUsersList from '$lib/components/admin/Users/DeletedUsersList.svelte';
+	import UserStats from '$lib/components/admin/Users/UserStats.svelte';
 
 	import ConfirmDialog from '$lib/components/common/ConfirmDialog.svelte';
 
@@ -51,6 +58,7 @@
 
 	let users = null;
 	let total = null;
+	let stats: UserDirectoryStats | null = null;
 
 	let query = '';
 	let searchDebounceTimer: ReturnType<typeof setTimeout>;
@@ -71,6 +79,11 @@
 
 	let showEditUserModal = false;
 
+	const getStats = async () => {
+		const res = await getUserStats(getAccessToken()).catch(() => null);
+		if (res) stats = res;
+	};
+
 	const refreshConfig = async () => {
 		const res = await getBackendConfig(getAccessToken()).catch(() => null);
 		if (res) config.set(res);
@@ -88,7 +101,7 @@
 		}
 
 		if (res) {
-			await Promise.all([getUserList(), refreshConfig()]);
+			await Promise.all([getUserList(), refreshConfig(), getStats()]);
 		}
 	};
 
@@ -102,7 +115,7 @@
 			if (users.length === 1 && page > 1) {
 				page -= 1;
 			}
-			await Promise.all([getUserList(), refreshConfig()]);
+			await Promise.all([getUserList(), refreshConfig(), getStats()]);
 		}
 	};
 
@@ -196,6 +209,7 @@
 
 	onMount(async () => {
 		refreshConfig();
+		getStats();
 		groups = (await getGroups(getAccessToken()).catch(() => null)) ?? [];
 	});
 
@@ -224,6 +238,14 @@
 	sessionUser={$user}
 	on:save={async () => {
 		getUserList();
+	}}
+/>
+
+<UserStats
+	{stats}
+	onSelect={({ role }) => {
+		roleFilter = role ?? '';
+		applyFilters();
 	}}
 />
 
