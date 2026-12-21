@@ -19,6 +19,7 @@
 		deleteUserById,
 		archiveUserById,
 		getUserStats,
+		bulkUserAction,
 		type UserDirectoryStats
 	} from '$lib/apis/users';
 	import { getGroups } from '$lib/apis/groups';
@@ -39,6 +40,7 @@
 	import UserStats from '$lib/components/admin/Users/UserStats.svelte';
 	import UserFilterBar from '$lib/components/admin/Users/UserFilterBar.svelte';
 	import UserDetailDrawer from '$lib/components/admin/Users/UserDetailDrawer.svelte';
+	import BulkActionBar from '$lib/components/admin/Users/BulkActionBar.svelte';
 
 	import ConfirmDialog from '$lib/components/common/ConfirmDialog.svelte';
 
@@ -207,6 +209,8 @@
 
 	let selectedIds: string[] = [];
 	let drawerUser: any = null;
+	let bulkBusy = false;
+	let showBulkDeleteConfirm = false;
 
 	$: allPageSelected =
 		(users ?? []).length > 0 && (users as any[]).every((u: any) => selectedIds.includes(u.id));
@@ -229,6 +233,39 @@
 
 	const groupLabels = (u: any) =>
 		(u.group_ids ?? []).map((id) => groupNameById[id]).filter(Boolean) as string[];
+
+	const bulkAction = async (action: 'archive' | 'restore' | 'delete' | 'set_role', role?: string) => {
+		if (!selectedIds.length || bulkBusy) return;
+		bulkBusy = true;
+		const res = await bulkUserAction(getAccessToken(), {
+			action,
+			user_ids: selectedIds,
+			...(role ? { role } : {})
+		}).catch((error) => {
+			toast.error(`${error}`);
+			return null;
+		});
+		bulkBusy = false;
+		if (!res) return;
+
+		const failed = res.results.filter((r) => !r.ok);
+		const succeeded = res.results.length - failed.length;
+		if (succeeded > 0) {
+			toast.success(
+				action === 'delete'
+					? $i18n.t('{{count}} users deleted', { count: succeeded })
+					: action === 'set_role'
+						? $i18n.t('Role updated for {{count}} users', { count: succeeded })
+						: $i18n.t('{{count}} users updated', { count: succeeded })
+			);
+		}
+		if (failed.length > 0) {
+			toast.error($i18n.t('{{count}} users could not be updated', { count: failed.length }));
+		}
+		selectedIds = [];
+		showBulkDeleteConfirm = false;
+		await Promise.all([getUserList(), getStats()]);
+	};
 
 	const presenceClass = (lastActiveAt?: number | null) => {
 		if (!lastActiveAt) return 'bg-base-300 dark:bg-base-700';
@@ -257,6 +294,14 @@
 <ConfirmDialog
 	bind:show={showDeleteConfirmDialog}
 	on:confirm={() => withListFocus(listElement, selectedUser.id, deleteUserHandler, searchInput)}
+/>
+
+<ConfirmDialog
+	bind:show={showBulkDeleteConfirm}
+	title={$i18n.t('Delete users')}
+	message={$i18n.t('Delete {{count}} users? This cannot be undone.', { count: selectedIds.length })}
+	confirmLabel={$i18n.t('Delete')}
+	on:confirm={() => bulkAction('delete')}
 />
 
 <AddUserModal
@@ -696,5 +741,15 @@
 		<Pagination bind:page count={total} perPage={30} />
 	{/if}
 {/if}
+
+<BulkActionBar
+	count={selectedIds.length}
+	{bulkBusy}
+	archivedView={show === 'archived'}
+	onArchive={() => bulkAction(show === 'archived' ? 'restore' : 'archive')}
+	onDelete={() => (showBulkDeleteConfirm = true)}
+	onSetRole={(role) => bulkAction('set_role', role)}
+	onClear={() => (selectedIds = [])}
+/>
 
 <SponsorNotice />
