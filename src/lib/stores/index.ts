@@ -688,6 +688,9 @@ type Config = {
 		folder_max_file_count?: number;
 		websocket_heartbeat_interval?: number | null;
 		browser_session_idle_timeout?: number;
+		enable_password_validation?: boolean;
+		password_validation_hint?: string | null;
+		password_validation_pattern?: string | null;
 	};
 	oauth: {
 		providers: {

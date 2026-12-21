@@ -98,6 +98,7 @@ from open_webui.env import (
     # OAuth Back-Channel Logout
     ENABLE_OAUTH_BACKCHANNEL_LOGOUT,
     ENABLE_OTEL,
+    ENABLE_PASSWORD_VALIDATION,
     ENABLE_PLUGINS,
     ENABLE_PUBLIC_ACTIVE_USERS_COUNT,
     ENABLE_PYODIDE_FILE_PERSISTENCE,
@@ -117,6 +118,8 @@ from open_webui.env import (
     LOG_FORMAT,
     MAX_BODY_LOG_SIZE,
     OFFLINE_MODE,
+    PASSWORD_VALIDATION_HINT,
+    PASSWORD_VALIDATION_REGEX_PATTERN,
     # Redis
     REDIS_KEY_PREFIX,
     REDIS_TASK_TTL,
@@ -2559,6 +2562,11 @@ async def get_app_config(request: Request):
             'auth': WEBUI_AUTH,
             'auth_trusted_header': bool(WEBUI_AUTH_TRUSTED_EMAIL_HEADER),
             'enable_signup_password_confirmation': ENABLE_SIGNUP_PASSWORD_CONFIRMATION,
+            'enable_password_validation': ENABLE_PASSWORD_VALIDATION,
+            'password_validation_hint': PASSWORD_VALIDATION_HINT or None,
+            'password_validation_pattern': (
+                PASSWORD_VALIDATION_REGEX_PATTERN.pattern if ENABLE_PASSWORD_VALIDATION else None
+            ),
             'enable_ldap': config.get('ldap.enable'),
             'enable_signup': config.get('ui.enable_signup'),
             'enable_login_form': config.get('ui.enable_login_form'),

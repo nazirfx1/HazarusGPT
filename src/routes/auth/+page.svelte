@@ -71,6 +71,9 @@
 	let devResetUrl = '';
 	let resetToken = '';
 	let resetDone = false;
+	let resendCooldown = 0;
+	let resending = false;
+	let resendTimer: ReturnType<typeof setInterval> | null = null;
 
 	let submitting = false;
 	let signInError = '';
@@ -83,6 +86,20 @@
 		'text-base-400 transition hover:text-base-600 dark:text-base-500 dark:hover:text-base-300';
 
 	$: isEmailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+
+	const DEFAULT_PASSWORD_PATTERN = '^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^\\w\\s]).{8,}$';
+	const passwordRules = [
+		{ label: 'At least 8 characters', test: (p: string) => p.length >= 8 },
+		{ label: 'One lowercase letter', test: (p: string) => /[a-z]/.test(p) },
+		{ label: 'One uppercase letter', test: (p: string) => /[A-Z]/.test(p) },
+		{ label: 'One number', test: (p: string) => /\d/.test(p) },
+		{ label: 'One special character', test: (p: string) => /[^a-zA-Z0-9\s]/.test(p) }
+	];
+	$: passwordValidation = $config?.features?.enable_password_validation ?? false;
+	$: passwordPattern = $config?.features?.password_validation_pattern ?? null;
+	$: showPasswordChecklist =
+		passwordValidation && (!passwordPattern || passwordPattern === DEFAULT_PASSWORD_PATTERN);
+	$: passwordHintText = $config?.features?.password_validation_hint ?? null;
 
 	const setSessionUser = async (sessionUser, redirectPath: string | null = null) => {
 		if (sessionUser) {
@@ -173,6 +190,34 @@
 		signInError = '';
 	};
 
+	const startResendCooldown = () => {
+		resendCooldown = 60;
+		if (resendTimer) clearInterval(resendTimer);
+		resendTimer = setInterval(() => {
+			resendCooldown -= 1;
+			if (resendCooldown <= 0 && resendTimer) {
+				clearInterval(resendTimer);
+				resendTimer = null;
+			}
+		}, 1000);
+	};
+
+	const resendResetEmail = async () => {
+		if (resendCooldown > 0 || resending) {
+			return;
+		}
+		resending = true;
+		const res = await requestPasswordReset(email).catch((error) => {
+			toast.error(`${error}`);
+			return null;
+		});
+		resending = false;
+		if (res) {
+			startResendCooldown();
+			toast.success($i18n.t('Reset email sent.'));
+		}
+	};
+
 	const forgotPasswordHandler = async () => {
 		if (!email.includes('@')) {
 			toast.error($i18n.t('Please enter a valid email address.'));
@@ -184,6 +229,7 @@
 		});
 		if (res) {
 			forgotSent = true;
+			startResendCooldown();
 			devResetUrl = res.dev_reset_url ?? '';
 		}
 	};
@@ -491,6 +537,9 @@
 											<span class="font-medium text-base-700 dark:text-base-200">{email}</span>
 											{$i18n.t(', we sent a password reset link.')}
 										</p>
+										<p class="mt-1.5 text-xs text-base-400 dark:text-base-500">
+											{$i18n.t('Didn’t get it? Check your spam or junk folder.')}
+										</p>
 										{#if devResetUrl}
 											<div
 												class="mt-4 w-full rounded-lg border border-amber-300 bg-amber-50 p-3 text-left dark:border-amber-500/40 dark:bg-amber-500/10"
@@ -505,11 +554,27 @@
 												>
 											</div>
 										{/if}
-										<button
-											class="mt-6 {linkClass} font-medium"
-											type="button"
-											on:click={goToSignIn}>{$i18n.t('Back to sign in')}</button
-										>
+										<div class="mt-6 flex items-center justify-center gap-4">
+											<button
+												class="{linkClass} font-medium"
+												type="button"
+												on:click={resendResetEmail}
+												disabled={resendCooldown > 0 || resending}
+											>
+												{#if resending}
+													{$i18n.t('Sending...')}
+												{:else if resendCooldown > 0}
+													{$i18n.t('Resend email ({{seconds}}s)', { seconds: resendCooldown })}
+												{:else}
+													{$i18n.t('Resend email')}
+												{/if}
+											</button>
+											<button
+												class="{linkClass} font-medium"
+												type="button"
+												on:click={goToSignIn}>{$i18n.t('Back to sign in')}</button
+											>
+										</div>
 									</div>
 								{:else}
 									<form
@@ -628,6 +693,46 @@
 													required
 												/>
 											</div>
+											{#if passwordValidation}
+												{#if showPasswordChecklist}
+													<ul class="-mt-2 flex flex-col gap-1">
+														{#each passwordRules as rule (rule.label)}
+															<li
+																class="flex items-center gap-1.5 text-xs transition-colors {password &&
+																rule.test(password)
+																? 'text-green-600 dark:text-green-400'
+																: 'text-base-400 dark:text-base-500'}"
+															>
+																{#if password && rule.test(password)}
+																	<svg
+																		xmlns="http://www.w3.org/2000/svg"
+																		viewBox="0 0 20 20"
+																		fill="currentColor"
+																		class="size-3.5"
+																		aria-hidden="true"
+																	>
+																		<path
+																			fill-rule="evenodd"
+																			d="M16.704 5.29a1 1 0 0 1 .006 1.414l-7.25 7.5a1 1 0 0 1-1.42.006l-3.25-3.375a1 1 0 1 1 1.44-1.386l2.12 2.2 6.55-6.77a1 1 0 0 1 1.414-.006Z"
+																			clip-rule="evenodd"
+																		/>
+																	</svg>
+																{:else}
+																	<span
+																		class="inline-block size-3.5 rounded-full border border-current"
+																		aria-hidden="true"
+																	></span>
+																{/if}
+																{$i18n.t(rule.label)}
+															</li>
+														{/each}
+													</ul>
+												{:else}
+													<p class="-mt-2 text-xs text-base-400 dark:text-base-500">
+														{passwordHintText ?? $i18n.t('Password does not meet the requirements.')}
+													</p>
+												{/if}
+											{/if}
 											<div>
 												<label for="confirm-new-password" class={labelClass}
 													>{$i18n.t('Confirm password')}</label
@@ -928,6 +1033,46 @@
 														required
 													/>
 												</div>
+												{#if passwordValidation}
+													{#if showPasswordChecklist}
+														<ul class="-mt-2 flex flex-col gap-1">
+															{#each passwordRules as rule (rule.label)}
+																<li
+																	class="flex items-center gap-1.5 text-xs transition-colors {password &&
+																		rule.test(password)
+																		? 'text-green-600 dark:text-green-400'
+																		: 'text-base-400 dark:text-base-500'}"
+																>
+																	{#if password && rule.test(password)}
+																		<svg
+																			xmlns="http://www.w3.org/2000/svg"
+																			viewBox="0 0 20 20"
+																			fill="currentColor"
+																			class="size-3.5"
+																			aria-hidden="true"
+																		>
+																			<path
+																				fill-rule="evenodd"
+																				d="M16.704 5.29a1 1 0 0 1 .006 1.414l-7.25 7.5a1 1 0 0 1-1.42.006l-3.25-3.375a1 1 0 1 1 1.44-1.386l2.12 2.2 6.55-6.77a1 1 0 0 1 1.414-.006Z"
+																				clip-rule="evenodd"
+																			/>
+																		</svg>
+																	{:else}
+																		<span
+																			class="inline-block size-3.5 rounded-full border border-current"
+																			aria-hidden="true"
+																		></span>
+																	{/if}
+																	{$i18n.t(rule.label)}
+																</li>
+															{/each}
+														</ul>
+													{:else}
+														<p class="-mt-2 text-xs text-base-400 dark:text-base-500">
+															{passwordHintText ?? $i18n.t('Password does not meet the requirements.')}
+														</p>
+													{/if}
+												{/if}
 												{#if $config?.features?.enable_signup_password_confirmation}
 													<div>
 														<label for="confirm-password" class={labelClass}
