@@ -39,4 +39,4 @@ Tenancy is enforced at the **authorization layer**, not the DB layer:
 
 ## Dedicated enterprise deployments
 
-Run one compose stack per enterprise customer (separate DB + volumes) — supported today via `docker-compose.prod.yaml` with distinct env. This is the recommended isolation model until Phase 3 tenant scoping lands.
+Run one compose stack per enterprise customer (separate DB + volumes) — supported today via `deploy/docker-compose.prod.yaml` with distinct env. This is the recommended isolation model until Phase 3 tenant scoping lands.

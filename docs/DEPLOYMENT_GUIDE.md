@@ -7,15 +7,15 @@ Linux VPS (Ubuntu LTS recommended), Docker + Compose v2, ≥4 GB RAM, domain + T
 
 | Env | Compose | Purpose |
 |---|---|---|
-| Development | `docker-compose.yaml` (+ `docker-compose.data.yaml`, `*.gpu`, `*.otel` variants) | Local dev |
-| Staging | `docker-compose.prod.yaml` with staging env values | Pre-prod verification |
-| Production | `docker-compose.prod.yaml` | Live (≤50 users under current license) |
+| Development | `docker-compose.yaml` (+ `deploy/docker-compose.data.yaml`, `deploy/*.gpu`, `deploy/*.otel` variants) | Local dev |
+| Staging | `deploy/docker-compose.prod.yaml` with staging env values | Pre-prod verification |
+| Production | `deploy/docker-compose.prod.yaml` | Live (≤50 users under current license) |
 
 ## Production deploy
 
 ```bash
 cp .env.example .env.prod   # fill in real values — NEVER commit
-docker compose -f docker-compose.prod.yaml --env-file .env.prod up -d --build
+docker compose -f deploy/docker-compose.prod.yaml --env-file .env.prod up -d --build
 ```
 
 Required env: `WEBUI_SECRET_KEY` (long random), `POSTGRES_PASSWORD`, `POSTGRES_USER`, `POSTGRES_DB`, `HAZARUS_PORT`, `ENABLE_SIGNUP=False` for private instances.
@@ -40,7 +40,7 @@ The auth page shows "Continue with Google / GitHub" buttons only for providers w
 
 - Prod compose runs Postgres 16 internally; app connects via `DATABASE_URL`.
 - Migrations run automatically on startup (Alembic via app init) — verify `alembic` logs on first boot.
-- Manual: `docker compose -f docker-compose.prod.yaml exec open-webui alembic upgrade head` (path per backend layout).
+- Manual: `docker compose -f deploy/docker-compose.prod.yaml exec open-webui alembic upgrade head` (path per backend layout).
 
 ## Backups
 
@@ -56,7 +56,7 @@ Options: `-o` output dir, `-f` compose file, `-e` env file, `-v` data volume ove
 Manual equivalent:
 
 ```bash
-docker compose -f docker-compose.prod.yaml exec postgres pg_dump -U $POSTGRES_USER $POSTGRES_DB | gzip > backup-$(date +%F).sql.gz
+docker compose -f deploy/docker-compose.prod.yaml exec postgres pg_dump -U $POSTGRES_USER $POSTGRES_DB | gzip > backup-$(date +%F).sql.gz
 docker run --rm -v hazarus-data:/data -v $PWD:/backup alpine tar czf /backup/hazarus-data-$(date +%F).tar.gz -C /data .
 ```
 
@@ -67,8 +67,8 @@ Put Traefik or nginx in front; forward `X-Forwarded-Proto`/`X-Forwarded-For`; We
 
 ## Health & ops
 - Healthcheck: `GET /health` (configured in compose).
-- Logs: `docker compose -f docker-compose.prod.yaml logs -f open-webui`.
-- Restart: `docker compose -f docker-compose.prod.yaml restart open-webui`.
+- Logs: `docker compose -f deploy/docker-compose.prod.yaml logs -f open-webui`.
+- Restart: `docker compose -f deploy/docker-compose.prod.yaml restart open-webui`.
 - Upgrade: pull new image → `up -d` → Alembic migrates → verify `/health` → rollback = previous image tag.
 
 ## Do NOT expose
