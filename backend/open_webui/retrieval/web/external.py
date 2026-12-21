@@ -24,7 +24,7 @@ def search_external(
             # LICENSE covers this Hazarus user-agent identifier.
             # Do not alter, remove, obscure, or replace it except as LICENSE permits:
             # https://docs.openwebui.com/license.
-            'User-Agent': 'Hazarus (https://github.com/open-webui/open-webui) RAG Bot',
+            'User-Agent': 'HazarusGPT (https://github.com/open-webui/open-webui) RAG Bot',
             'Authorization': f'Bearer {external_api_key}',
         }
         headers = include_user_info_headers(headers, user)

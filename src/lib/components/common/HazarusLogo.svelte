@@ -1,7 +1,7 @@
 <script lang="ts">
 	export let size = 32;
 	export let className = '';
-	export let title = 'Hazarus';
+	export let title = 'HazarusGPT';
 </script>
 
 <img

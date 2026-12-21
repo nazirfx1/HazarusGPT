@@ -731,10 +731,10 @@
 									content={type === 'mcp' && oauthAuthTypes.includes(auth_type)
 										? edit
 											? $i18n.t(
-													'Identifies this connection in Hazarus, separately from the OAuth client ID.'
+													'Identifies this connection in HazarusGPT, separately from the OAuth client ID.'
 												)
 											: $i18n.t(
-													'Generated from the name, or enter your own. Identifies this connection in Hazarus, separately from the OAuth client ID.'
+													'Generated from the name, or enter your own. Identifies this connection in HazarusGPT, separately from the OAuth client ID.'
 												)
 										: ''}
 								>
@@ -996,7 +996,7 @@
 											{$i18n.t('Forward cookies')}
 										</label>
 										<p class="text-xs text-base-500">
-											{$i18n.t('Forward cookies from your Hazarus request to this server.')}
+											{$i18n.t('Forward cookies from your HazarusGPT request to this server.')}
 										</p>
 									</div>
 									<Switch

@@ -999,11 +999,11 @@ export const probeSSHMachine = (token: string, target: SSHTarget) =>
 		target
 	);
 
-/** Create the machine's id and the key Hazarus will log in with. */
+/** Create the machine's id and the key HazarusGPT will log in with. */
 export const createSSHKeypair = (token: string) =>
 	managedMachineRequest<{ id: string; public_key: string }>(token, '/ssh/keypair', 'POST');
 
-/** Log in once with a password or private key to add Hazarus's key. Neither is stored. */
+/** Log in once with a password or private key to add HazarusGPT's key. Neither is stored. */
 export const installSSHKey = (
 	token: string,
 	form: SSHTarget & {
@@ -1035,7 +1035,7 @@ export const installSSHMachine = (
 export const getLocalMachineDefaults = (token: string) =>
 	managedMachineRequest<{ start_dir: string; added: boolean }>(token, '/local');
 
-/** Install Open Terminal on the computer Hazarus runs on (experimental). Empty start_dir: the project folder Hazarus picks. */
+/** Install Open Terminal on the computer HazarusGPT runs on (experimental). Empty start_dir: the project folder HazarusGPT picks. */
 export const installLocalMachine = (
 	token: string,
 	form: { id: string; name?: string; version?: string; start_dir?: string; flags?: string }

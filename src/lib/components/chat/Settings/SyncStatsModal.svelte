@@ -388,7 +388,7 @@
 					<!-- LICENSE covers this Hazarus Community wordmark.
 					Do not alter, remove, obscure, or replace it except as LICENSE permits:
 					https://docs.openwebui.com/license. -->
-					{$i18n.t('Do you want to sync your usage stats with Hazarus Community?')}
+					{$i18n.t('Do you want to sync your usage stats with HazarusGPT Community?')}
 				</div>
 
 				<div class="mt-2 text-xs text-base-500">
@@ -396,7 +396,7 @@
 					Do not alter, remove, obscure, or replace it except as LICENSE permits:
 					https://docs.openwebui.com/license. -->
 					{$i18n.t(
-						'Participate in community leaderboards and evaluations! Syncing aggregated usage stats helps drive research and improvements to Hazarus. Your privacy is paramount: no message content is ever shared.'
+						'Participate in community leaderboards and evaluations! Syncing aggregated usage stats helps drive research and improvements to HazarusGPT. Your privacy is paramount: no message content is ever shared.'
 					)}
 				</div>
 
@@ -408,7 +408,7 @@
 						<!-- LICENSE covers this Hazarus wordmark.
 						Do not alter, remove, obscure, or replace it except as LICENSE permits:
 						https://docs.openwebui.com/license. -->
-						<li>{$i18n.t('Hazarus version')}</li>
+						<li>{$i18n.t('HazarusGPT version')}</li>
 						<li>{$i18n.t('Model names and usage frequency')}</li>
 						<li>{$i18n.t('Message counts and response timestamps')}</li>
 						<li>{$i18n.t('Content lengths (character counts only)')}</li>

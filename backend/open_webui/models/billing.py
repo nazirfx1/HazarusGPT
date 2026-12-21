@@ -174,7 +174,7 @@ class BillingTable:
                     Plan(
                         id=plan_id,
                         name=spec['name'],
-                        description=f'Hazarus {spec["name"]} plan',
+                        description=f'HazarusGPT {spec["name"]} plan',
                         quotas=json.dumps(spec['quotas']),
                         is_public='true',
                         created_at=now,

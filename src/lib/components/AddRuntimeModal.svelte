@@ -263,7 +263,7 @@
 
 		{#if where === 'local' && phase !== 'installing'}
 			<p class="text-xs text-base-500">
-				{$i18n.t('Runs beside Hazarus. Only for a single Hazarus instance.')}
+				{$i18n.t('Runs beside HazarusGPT. Only for a single HazarusGPT instance.')}
 			</p>
 			{#if phase === 'form' && busy}
 				<div class="flex items-center gap-1.5 text-xs text-base-500" aria-live="polite">
@@ -329,7 +329,7 @@
 					</div>
 					{#if signIn !== 'manual'}
 						<p class="mt-1 text-xs text-base-500">
-							{$i18n.t('Used once to authorize Hazarus, never stored.')}
+							{$i18n.t('Used once to authorize HazarusGPT, never stored.')}
 						</p>
 					{/if}
 				</div>

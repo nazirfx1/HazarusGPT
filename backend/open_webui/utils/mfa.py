@@ -257,7 +257,7 @@ async def load_challenge(token: str, kinds: set[str], *, attempt: bool = False):
 
 
 def setup_details(secret: str, email: str) -> dict:
-    uri = pyotp.TOTP(secret).provisioning_uri(name=email, issuer_name='Hazarus')
+    uri = pyotp.TOTP(secret).provisioning_uri(name=email, issuer_name='HazarusGPT')
     buffer = io.BytesIO()
     qrcode.make(uri, image_factory=qrcode.image.svg.SvgPathImage).save(buffer)
     return {

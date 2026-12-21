@@ -86,6 +86,7 @@ from open_webui.env import (
     REDIS_KEY_PREFIX,
     WEBUI_AUTH_COOKIE_SAME_SITE,
     WEBUI_AUTH_COOKIE_SECURE,
+    WEBUI_NAME,
 )
 from open_webui.events import EVENTS, publish_event
 from open_webui.models.auths import Auths
@@ -607,7 +608,7 @@ async def get_oauth_client_info_with_dynamic_client_registration(
             # LICENSE covers this Hazarus OAuth client identifier.
             # Do not alter, remove, obscure, or replace it except as LICENSE permits:
             # https://docs.openwebui.com/license.
-            client_name='Hazarus',
+            client_name=WEBUI_NAME,
             redirect_uris=[f'{redirect_base_url}/oauth/clients/{client_id}/callback'],
             grant_types=['authorization_code', 'refresh_token'],
             response_types=['code'],
@@ -780,7 +781,7 @@ async def get_oauth_client_info_with_client_id_metadata_document(
 ) -> OAuthClientInformationFull:
     """
     Build an OAuthClientInformationFull whose client_id is the URL of a Client ID Metadata
-    Document served by Hazarus (MCP authorization spec). The authorization server fetches
+    Document served by HazarusGPT (MCP authorization spec). The authorization server fetches
     that URL itself, so nothing is registered and there is no client secret.
     """
     try:
@@ -789,7 +790,7 @@ async def get_oauth_client_info_with_client_id_metadata_document(
         client_metadata_url = f'{base_url}/oauth/clients/{client_id}/metadata'
         if not is_valid_client_metadata_url(client_metadata_url):
             raise ValueError(
-                f'Client ID Metadata Documents need Hazarus at a public HTTPS address (WEBUI_URL), not {base_url}'
+                f'Client ID Metadata Documents need HazarusGPT at a public HTTPS address (WEBUI_URL), not {base_url}'
             )
 
         resource_metadata = await get_protected_resource_metadata(oauth_server_url)
@@ -808,7 +809,7 @@ async def get_oauth_client_info_with_client_id_metadata_document(
             # LICENSE covers this Hazarus OAuth client identifier.
             # Do not alter, remove, obscure, or replace it except as LICENSE permits:
             # https://docs.openwebui.com/license.
-            client_name='Hazarus',
+            client_name=WEBUI_NAME,
             client_id=client_metadata_url,
             redirect_uris=[f'{base_url}/oauth/clients/{client_id}/callback'],
             grant_types=['authorization_code', 'refresh_token'],

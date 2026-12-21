@@ -683,7 +683,7 @@
 					</div>
 					{#if signIn !== 'manual'}
 						<p class="mt-1 text-xs text-base-500">
-							{$i18n.t('Used once to authorize Hazarus, never stored.')}
+							{$i18n.t('Used once to authorize HazarusGPT, never stored.')}
 						</p>
 					{/if}
 				</div>
@@ -818,7 +818,7 @@
 			{#if installingLocal || localMachine}
 				<p class="text-xs text-base-500">
 					{$i18n.t(
-						'Runs on the server Hazarus runs on. Anyone you share it with can run commands there.'
+						'Runs on the server HazarusGPT runs on. Anyone you share it with can run commands there.'
 					)}
 				</p>
 			{/if}
@@ -963,7 +963,7 @@
 							{#if chatUploads === 'filesystem'}
 								{$i18n.t("Files attached in chat are saved to the machine's working folder.")}
 							{:else}
-								{$i18n.t('Files attached in chat are stored in Hazarus.')}
+								{$i18n.t('Files attached in chat are stored in HazarusGPT.')}
 							{/if}
 						</p>
 					</div>
@@ -994,19 +994,19 @@
 				<div class="flex items-center justify-between gap-3">
 					<div>
 						<label for="open-webui-access" class="text-xs font-medium"
-							>{$i18n.t('Hazarus Access')}</label
+							>{$i18n.t('HazarusGPT Access')}</label
 						>
 						<p class="text-xs text-base-500">
 							{#if openWebUIAccess}
-								{$i18n.t('Commands and coding agents on the machine can use Hazarus as you.')}
+								{$i18n.t('Commands and coding agents on the machine can use HazarusGPT as you.')}
 							{:else}
-								{$i18n.t('Commands and coding agents on the machine cannot reach Hazarus.')}
+								{$i18n.t('Commands and coding agents on the machine cannot reach HazarusGPT.')}
 							{/if}
 						</p>
 					</div>
 					<Switch
 						id="open-webui-access"
-						ariaLabel={$i18n.t('Hazarus Access')}
+						ariaLabel={$i18n.t('HazarusGPT Access')}
 						bind:state={openWebUIAccess}
 					/>
 				</div>
@@ -1057,7 +1057,7 @@
 							>{$i18n.t('Forward cookies')}</label
 						>
 						<p class="text-xs text-base-500">
-							{$i18n.t('Forward cookies from your Hazarus request to this server.')}
+							{$i18n.t('Forward cookies from your HazarusGPT request to this server.')}
 						</p>
 					</div>
 					<Switch
@@ -1141,7 +1141,7 @@
 <ConfirmDialog
 	bind:show={showForceDelete}
 	message={$i18n.t(
-		"Couldn't reach the machine to uninstall Open Terminal. Remove it from Hazarus anyway?"
+		"Couldn't reach the machine to uninstall Open Terminal. Remove it from HazarusGPT anyway?"
 	)}
 	confirmLabel={$i18n.t('Remove')}
 	on:confirm={() => remove(true)}

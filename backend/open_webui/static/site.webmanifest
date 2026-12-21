@@ -1,6 +1,6 @@
 {
-  "name": "Hazarus",
-  "short_name": "Hazarus",
+  "name": "HazarusGPT",
+  "short_name": "HazarusGPT",
   "icons": [
     {
       "src": "/static/web-app-manifest-192x192.png",

@@ -16,7 +16,7 @@
 				<!-- LICENSE covers this Hazarus wordmark.
 				Do not alter, remove, obscure, or replace it except as LICENSE permits:
 				https://docs.openwebui.com/license. -->
-				{$i18n.t('Running Hazarus for a team?')}
+				{$i18n.t('Running HazarusGPT for a team?')}
 			</div>
 			<div class="mt-2 space-y-2">
 				<p>
@@ -24,7 +24,7 @@
 					Do not alter, remove, obscure, or replace it except as LICENSE permits:
 					https://docs.openwebui.com/license. -->
 					{$i18n.t(
-						'You have more than 50 users, which often means Hazarus is supporting organizational use. Hazarus is free to use as-is, with no restrictions or hidden limits, and we want to keep it that way.'
+						'You have more than 50 users, which often means HazarusGPT is supporting organizational use. HazarusGPT is free to use as-is, with no restrictions or hidden limits, and we want to keep it that way.'
 					)}
 				</p>
 				<p class="text-base-500 dark:text-base-400">
@@ -32,7 +32,7 @@
 					Do not alter, remove, obscure, or replace it except as LICENSE permits:
 					https://docs.openwebui.com/license. -->
 					{$i18n.t(
-						'If Hazarus matters to your organization, please consider sponsoring the project or getting an enterprise license. It keeps us independent and funds new features, stability, and long-term development.'
+						'If HazarusGPT matters to your organization, please consider sponsoring the project or getting an enterprise license. It keeps us independent and funds new features, stability, and long-term development.'
 					)}
 				</p>
 				<p class="text-base-500 dark:text-base-400">

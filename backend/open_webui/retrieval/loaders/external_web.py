@@ -32,7 +32,7 @@ class ExternalWebLoader(BaseLoader):
                         # LICENSE covers this Hazarus user-agent identifier.
                         # Do not alter, remove, obscure, or replace it except as LICENSE permits:
                         # https://docs.openwebui.com/license.
-                        'User-Agent': 'Hazarus (https://github.com/open-webui/open-webui) External Web Loader',
+                        'User-Agent': 'HazarusGPT (https://github.com/open-webui/open-webui) External Web Loader',
                         'Authorization': f'Bearer {self.external_api_key}',
                     },
                     json={

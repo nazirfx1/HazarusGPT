@@ -41,7 +41,7 @@
 
 	import Spinner from '$lib/components/common/Spinner.svelte';
 	import Turnstile from '$lib/components/auth/Turnstile.svelte';
-	import HazarusLogo from '$lib/components/common/HazarusLogo.svelte';
+	import HazarusGPTLogo from '$lib/components/common/HazarusGPTLogo.svelte';
 	import OnBoarding from '$lib/components/OnBoarding.svelte';
 	import {
 		labelClass,
@@ -469,7 +469,7 @@
 					<div class="pointer-events-none absolute -end-40 -top-40 size-[34rem] rounded-full bg-brand-red/10 blur-3xl"></div>
 					<div class="pointer-events-none absolute inset-y-0 start-0 w-1 bg-brand-red"></div>
 					<div class="relative flex items-center gap-3">
-						<HazarusLogo size={40} />
+						<HazarusGPTLogo size={40} />
 						<span class="text-lg font-semibold tracking-tight">{$WEBUI_NAME}</span>
 					</div>
 					<div class="relative max-w-sm">
@@ -488,7 +488,7 @@
 				<div class="flex w-full min-w-0 flex-1 flex-col p-6">
 					<div class="mx-auto flex w-full max-w-sm flex-1 flex-col">
 						<div class="mb-8 flex items-center gap-2.5 lg:hidden">
-							<HazarusLogo size={28} />
+							<HazarusGPTLogo size={28} />
 							<span class="text-base font-semibold tracking-tight text-base-900 dark:text-base-100"
 								>{$WEBUI_NAME}</span
 							>
@@ -574,7 +574,7 @@
 						<ol class="verify-steps mt-6 flex flex-col gap-2.5 text-start">
 							<li>
 								<span class="verify-step-num">1</span>
-								{$i18n.t('Open the email from Hazarus')}
+								{$i18n.t('Open the email from HazarusGPT')}
 							</li>
 							<li>
 								<span class="verify-step-num">2</span>

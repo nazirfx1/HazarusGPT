@@ -1,4 +1,4 @@
-"""Text splitters matching the langchain-text-splitters behaviour Hazarus used before dropping LangChain."""
+"""Text splitters matching the langchain-text-splitters behaviour HazarusGPT used before dropping LangChain."""
 
 import copy
 from collections import deque

@@ -1072,7 +1072,7 @@
 										Do not alter, remove, obscure, or replace it except as LICENSE permits:
 										https://docs.openwebui.com/license. -->
 											{$i18n.t(
-												'External vectors must be generated with the same embedding model configured in Hazarus.'
+												'External vectors must be generated with the same embedding model configured in HazarusGPT.'
 											)}
 										</div>
 									{/if}

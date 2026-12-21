@@ -15,7 +15,7 @@
 		<!-- LICENSE covers this Hazarus Community wordmark.
 		Do not alter, remove, obscure, or replace it except as LICENSE permits:
 		https://docs.openwebui.com/license. -->
-		{$i18n.t('Made by Hazarus Community')}
+		{$i18n.t('Made by HazarusGPT Community')}
 	</div>
 
 	<a
