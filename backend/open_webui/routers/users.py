@@ -56,6 +56,7 @@ from open_webui.utils.auth import (
     validate_password,
 )
 from open_webui.utils.chat_variables import ChatVariablesError, normalize_user_variables, validate_user_variables
+from open_webui.utils.email_notifications import schedule_account_approved
 from open_webui.utils.misc import validate_email_format
 from open_webui.utils.validate import BACKGROUND_IMAGE_MAX_BYTES, validate_background_image
 from pydantic import BaseModel, ConfigDict, Field
@@ -1248,6 +1249,8 @@ async def update_user_by_id(
                     subject_id=user_id,
                     data={'role': updated_user.role},
                 )
+                if user.role == 'pending' and updated_user.role in ('user', 'admin'):
+                    schedule_account_approved(updated_user)
 
             if form_data.password:
                 await publish_event(

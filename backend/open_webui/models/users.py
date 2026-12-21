@@ -177,6 +177,7 @@ class User(Base):  # identity & profile
     settings = Column(JSON, nullable=True)
     oauth = Column(JSON, nullable=True)
     scim = Column(JSON, nullable=True)
+    email_verified = Column(Boolean, nullable=True)
 
     # An archived user can't sign in, holds no seat and is hidden from user lists until restored.
     archived_at = Column(BigInteger, nullable=True)
@@ -219,6 +220,7 @@ class UserModel(BaseModel):
 
     oauth: dict | None = None
     scim: dict | None = None
+    email_verified: bool | None = None
 
     archived_at: int | None = None
     archived_by: str | None = None

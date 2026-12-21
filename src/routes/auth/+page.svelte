@@ -29,7 +29,8 @@
 		userSignUp,
 		updateUserTimezone,
 		requestPasswordReset,
-		resetUserPassword
+		resetUserPassword,
+		verifyEmail
 	} from '$lib/apis/auths';
 
 	import { WEBUI_BASE_URL } from '$lib/constants';
@@ -71,6 +72,8 @@
 	let devResetUrl = '';
 	let resetToken = '';
 	let resetDone = false;
+	let verifyState: 'idle' | 'pending' | 'success' | 'error' = 'idle';
+	let verifyError = '';
 	let resendCooldown = 0;
 	let resending = false;
 	let resendTimer: ReturnType<typeof setInterval> | null = null;
@@ -256,6 +259,8 @@
 		forgotSent = false;
 		devResetUrl = '';
 		resetDone = false;
+		verifyState = 'idle';
+		verifyError = '';
 	};
 
 	const submitHandler = async () => {
@@ -355,6 +360,19 @@
 			mode = 'reset';
 			resetToken = resetTokenParam;
 			loaded = true;
+			return;
+		}
+		const verifyTokenParam = $page.url.searchParams.get('verify_token');
+		if (verifyTokenParam) {
+			verifyState = 'pending';
+			loaded = true;
+			try {
+				await verifyEmail(verifyTokenParam);
+				verifyState = 'success';
+			} catch (error) {
+				verifyState = 'error';
+				verifyError = `${error}`;
+			}
 			return;
 		}
 
@@ -509,7 +527,71 @@
 									/>
 								</div>
 							{/if}
-							{#if mode === 'forgot'}
+							{#if verifyState !== 'idle'}
+								<div class="flex flex-col items-center text-center">
+									{#if verifyState === 'pending'}
+										<Spinner className="my-6 size-6" />
+										<p class="text-sm text-base-500 dark:text-base-400">
+											{$i18n.t('Verifying your email...')}
+										</p>
+									{:else if verifyState === 'success'}
+										<div
+											class="mb-5 flex size-12 items-center justify-center rounded-full bg-green-100 text-green-600 dark:bg-green-500/10 dark:text-green-400"
+										>
+											<svg
+												xmlns="http://www.w3.org/2000/svg"
+												viewBox="0 0 20 20"
+												fill="currentColor"
+												class="size-6"
+												aria-hidden="true"
+											>
+												<path
+													fill-rule="evenodd"
+													d="M16.704 5.29a1 1 0 0 1 .006 1.414l-7.25 7.5a1 1 0 0 1-1.42.006l-3.25-3.375a1 1 0 1 1 1.44-1.386l2.12 2.2 6.55-6.77a1 1 0 0 1 1.414-.006Z"
+													clip-rule="evenodd"
+												/>
+											</svg>
+										</div>
+										<h1 class="text-xl font-semibold tracking-tight">
+											{$i18n.t('Email verified')}
+										</h1>
+										<p class="mt-2 text-sm text-base-500 dark:text-base-400">
+											{$i18n.t('Your email address has been verified. You can now sign in.')}
+										</p>
+										<button class="mt-6 {primaryButtonClass}" type="button" on:click={goToSignIn}>
+											{$i18n.t('Sign in')}
+										</button>
+									{:else}
+										<div
+											class="mb-5 flex size-12 items-center justify-center rounded-full bg-red-100 text-red-600 dark:bg-red-500/10 dark:text-red-400"
+										>
+											<svg
+												xmlns="http://www.w3.org/2000/svg"
+												viewBox="0 0 20 20"
+												fill="currentColor"
+												class="size-6"
+												aria-hidden="true"
+											>
+												<path
+													fill-rule="evenodd"
+													d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM8.28 7.22a.75.75 0 0 0-1.06 1.06L8.94 10l-1.72 1.72a.75.75 0 1 0 1.06 1.06L10 11.06l1.72 1.72a.75.75 0 1 0 1.06-1.06L11.06 10l1.72-1.72a.75.75 0 0 0-1.06-1.06L10 8.94 8.28 7.22Z"
+													clip-rule="evenodd"
+												/>
+											</svg>
+										</div>
+										<h1 class="text-xl font-semibold tracking-tight">
+											{$i18n.t('Verification failed')}
+										</h1>
+										<p class="mt-2 text-sm text-base-500 dark:text-base-400">
+											{verifyError ||
+												$i18n.t('This verification link is invalid or has expired.')}
+										</p>
+										<button class="mt-6 {primaryButtonClass}" type="button" on:click={goToSignIn}>
+											{$i18n.t('Back to sign in')}
+										</button>
+									{/if}
+								</div>
+							{:else if mode === 'forgot'}
 								{#if forgotSent}
 									<div class="flex flex-col items-center text-center">
 										<div

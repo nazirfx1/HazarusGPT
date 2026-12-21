@@ -761,6 +761,9 @@ async def create_signin_response(
         return {'next_step': 'pending'}
     if is_mfa_required(source, config):
         return await start_mfa_login(current, source, oauth_session_id=oauth_session_id, provider=provider)
+    from open_webui.utils.email_notifications import schedule_new_signin
+
+    schedule_new_signin(user, request)
     return await create_session_response(
         request,
         user,

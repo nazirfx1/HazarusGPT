@@ -397,6 +397,36 @@ export const requestPasswordReset = async (email: string) => {
 	return res;
 };
 
+export const verifyEmail = async (token: string) => {
+	let error = null;
+
+	const res = await fetch(
+		`${WEBUI_API_BASE_URL}/auths/verify-email?token=${encodeURIComponent(token)}`,
+		{
+			method: 'POST',
+			headers: {
+				'X-WebUI-Client': 'browser'
+			},
+			credentials: 'include'
+		}
+	)
+		.then(async (res) => {
+			if (!res.ok) throw await res.json();
+			return res.json();
+		})
+		.catch((err) => {
+			console.error(err);
+			error = err.detail ?? err.message;
+			return null;
+		});
+
+	if (error) {
+		throw error;
+	}
+
+	return res;
+};
+
 export const resetUserPassword = async (token: string, newPassword: string) => {
 	let error = null;
 

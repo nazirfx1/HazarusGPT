@@ -60,6 +60,7 @@ from open_webui.models.auths import (
     UpdatePasswordForm,
 )
 from open_webui.models.config import Config
+from open_webui.models.email_verification import EmailVerificationTokens
 from open_webui.models.groups import Groups
 from open_webui.models.oauth_sessions import OAuthSessions
 from open_webui.models.password_reset import PasswordResetTokens
@@ -86,6 +87,14 @@ from open_webui.utils.auth import (
     revoke_session,
     validate_password,
     verify_password,
+)
+from open_webui.utils.email_notifications import (
+    schedule_account_approved,
+    schedule_email_verification,
+    schedule_new_signin,
+    schedule_password_changed,
+    schedule_pending_approval,
+    schedule_welcome,
 )
 from open_webui.utils.groups import apply_default_group_assignment
 from open_webui.utils.json_codec import JSONCodec
@@ -353,6 +362,7 @@ async def update_password(
                     subject_id=user.id,
                     subject_type='user',
                 )
+                schedule_password_changed(session_user)
             return success
         else:
             raise HTTPException(400, detail=ERROR_MESSAGES.INCORRECT_PASSWORD)
@@ -929,6 +939,19 @@ async def signin(
 # Sign Up
 
 
+async def _send_signup_emails(user: UserModel, db: AsyncSession) -> None:
+    """Welcome/pending notices plus an email-verification link for new accounts."""
+    if user.role == 'pending':
+        schedule_pending_approval(user)
+    else:
+        schedule_welcome(user)
+
+    token = await EmailVerificationTokens.create(user.id, db=db)
+    base_url = ((await Config.get('webui.url')) or '').rstrip('/')
+    if base_url:
+        schedule_email_verification(user, f'{base_url}/auth?verify_token={token}')
+
+
 async def signup_handler(
     request: Request,
     email: str,
@@ -983,6 +1006,8 @@ async def signup_handler(
         source=source,
         data={'role': user.role},
     )
+
+    await _send_signup_emails(user, db)
 
     return user
 
@@ -1133,6 +1158,27 @@ async def reset_password(
         subject_id=token_row.user_id,
         subject_type='user',
     )
+    changed_user = await Users.get_user_by_id(token_row.user_id, db=db)
+    if changed_user:
+        schedule_password_changed(changed_user)
+    return {'status': True}
+
+
+@router.post('/verify-email')
+async def verify_email(
+    request: Request,
+    token: str,
+    db: AsyncSession = Depends(get_async_session),
+):
+    """Consume an email-verification token and mark the user's email verified."""
+    token_row = await EmailVerificationTokens.get_valid(token, db=db)
+    if not token_row:
+        raise HTTPException(
+            400, 'This verification link is invalid or has expired. Please request a new one.'
+        )
+
+    await EmailVerificationTokens.consume(token_row.id, db=db)
+    await Users.update_user_by_id(token_row.user_id, {'email_verified': True}, db=db)
     return {'status': True}
 
 
