@@ -84,6 +84,28 @@ async def test_toggle_default_enabled_then_disabled(hub_db):
 
 
 @pytest.mark.asyncio
+async def test_credential_secret_encrypted_at_rest(hub_db):
+    """Vault secrets must be Fernet ciphertext in the DB, and tampering must fail closed."""
+    from sqlalchemy import update
+
+    cred = await McpHub.create_credential(
+        'u1', McpCredentialForm(name='vault', auth_type='bearer', secret={'key': 'supersecret-token'})
+    )
+    async with get_async_db() as session:
+        row = await session.get(McpCredential, cred.id)
+        assert 'supersecret-token' not in row.secret
+        assert not row.secret.strip().startswith('{')
+
+    # Tampered ciphertext must not decrypt into headers.
+    async with get_async_db() as session:
+        await session.execute(
+            update(McpCredential).where(McpCredential.id == cred.id).values(secret='not-valid-fernet')
+        )
+        await session.commit()
+    assert await McpHub.credential_headers(cred.id) == {}
+
+
+@pytest.mark.asyncio
 async def test_audit_record_and_list(hub_db):
     await McpHub.record_audit('u1', 'srv', 'tool_a', 'ok', duration_ms=12)
     await McpHub.record_audit('u2', 'srv', 'tool_b', 'error', error='boom')
