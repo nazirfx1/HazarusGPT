@@ -10,13 +10,17 @@
 		createAgent,
 		deleteAgent,
 		executeAgent,
+		getAgentExecutions,
 		getAgentTemplates,
+		getAgentVersions,
 		getAgents,
 		setAgentStatus,
 		updateAgent,
 		type Agent,
+		type AgentExecution,
 		type AgentForm,
-		type AgentTemplate
+		type AgentTemplate,
+		type AgentVersion
 	} from '$lib/apis/agents';
 	import ConfirmDialog from '$lib/components/common/ConfirmDialog.svelte';
 	import Modal from '$lib/components/common/Modal.svelte';
@@ -41,6 +45,12 @@
 	let runTarget: Agent | null = null;
 	let runTask = '';
 	let running = false;
+
+	let historyTarget: Agent | null = null;
+	let historyLoading = false;
+	let executions: AgentExecution[] = [];
+	let versions: AgentVersion[] = [];
+	let restoringVersion: number | null = null;
 
 	function blankForm(): AgentForm {
 		return {
@@ -182,6 +192,61 @@
 		await run(agent, task || undefined);
 	}
 
+	async function openHistory(agent: Agent) {
+		historyTarget = agent;
+		historyLoading = true;
+		executions = [];
+		versions = [];
+		try {
+			const [execs, vers] = await Promise.all([
+				getAgentExecutions(getAccessToken(), agent.id).catch(() => []),
+				getAgentVersions(getAccessToken(), agent.id).catch(() => [])
+			]);
+			executions = execs;
+			versions = vers;
+		} finally {
+			historyLoading = false;
+		}
+	}
+
+	function formatTs(ts: number | null | undefined) {
+		return ts ? new Date(ts * 1000).toLocaleString() : '—';
+	}
+
+	function snapshotField(version: AgentVersion, key: string): string {
+		const value = version.snapshot?.[key];
+		return value === null || value === undefined ? '' : String(value);
+	}
+
+	async function restoreVersion(version: AgentVersion) {
+		if (!historyTarget) return;
+		restoringVersion = version.version;
+		try {
+			const s = version.snapshot ?? {};
+			const form: AgentForm = {
+				name: snapshotField(version, 'name') || historyTarget.name,
+				description: snapshotField(version, 'description') || null,
+				instructions: snapshotField(version, 'instructions') || '',
+				model_id: snapshotField(version, 'model_id') || null,
+				tools: Array.isArray(s.tools) ? (s.tools as string[]) : [],
+				knowledge_ids: Array.isArray(s.knowledge_ids) ? (s.knowledge_ids as string[]) : [],
+				skill_ids: Array.isArray(s.skill_ids) ? (s.skill_ids as string[]) : [],
+				max_steps: Number(s.max_steps) || 20,
+				max_cost_micros: Number(s.max_cost_micros) || 0,
+				memory_enabled: s.memory_enabled === true || s.memory_enabled === 'true',
+				visibility: (snapshotField(version, 'visibility') as Agent['visibility']) || 'private'
+			};
+			await updateAgent(getAccessToken(), historyTarget.id, form);
+			toast.success($i18n.t('Restored v{{version}}.', { version: version.version }));
+			await load();
+			await openHistory(historyTarget);
+		} catch (e) {
+			toast.error(typeof e === 'string' ? e : $i18n.t('Failed to restore version.'));
+		} finally {
+			restoringVersion = null;
+		}
+	}
+
 	onMount(load);
 </script>
 
@@ -271,6 +336,11 @@
 								type="button"
 								class="rounded-lg border border-base-300 px-2 py-1.5 text-xs text-base-700 transition hover:bg-base-100 dark:border-base-700 dark:text-base-200 dark:hover:bg-base-800"
 								on:click={() => openEdit(agent)}>{$i18n.t('Edit')}</button
+							>
+							<button
+								type="button"
+								class="rounded-lg border border-base-300 px-2 py-1.5 text-xs text-base-700 transition hover:bg-base-100 dark:border-base-700 dark:text-base-200 dark:hover:bg-base-800"
+								on:click={() => openHistory(agent)}>{$i18n.t('History')}</button
 							>
 							<button
 								type="button"
@@ -419,6 +489,105 @@
 				>
 					{running ? $i18n.t('Starting…') : $i18n.t('Run')}
 				</button>
+			</div>
+		</div>
+	</Modal>
+{/if}
+
+{#if historyTarget}
+	<Modal size="lg" onRequestClose={() => (historyTarget = null)}>
+		<div class="flex max-h-[80vh] flex-col gap-4 overflow-y-auto p-4">
+			<h2 class="text-base font-semibold text-base-900 dark:text-base-100">
+				{$i18n.t('History — {{name}}', { name: historyTarget.name })}
+			</h2>
+			{#if historyLoading}
+				<div class="flex h-32 items-center justify-center"><Spinner /></div>
+			{:else}
+				<section>
+					<h3 class="mb-2 text-sm font-medium text-base-700 dark:text-base-300">
+						{$i18n.t('Executions')}
+					</h3>
+					{#if executions.length === 0}
+						<p class="text-xs text-base-500">{$i18n.t('No executions yet.')}</p>
+					{:else}
+						<ul class="flex flex-col gap-1.5">
+							{#each executions as exec (exec.id)}
+								<li
+									class="flex items-center gap-2 rounded-lg border border-base-200 px-3 py-2 text-xs dark:border-base-800"
+								>
+									<span
+										class="rounded-full px-2 py-0.5 font-medium {exec.status === 'completed' ||
+										exec.status === 'succeeded'
+											? 'bg-green-500/15 text-green-700 dark:text-green-300'
+											: exec.status === 'failed'
+												? 'bg-red-500/15 text-red-700 dark:text-red-300'
+												: 'bg-base-100 text-base-500 dark:bg-base-800'}"
+									>
+										{exec.status}
+									</span>
+									<span class="text-base-500">{formatTs(exec.created_at)}</span>
+									{#if exec.tokens_in !== null || exec.tokens_out !== null}
+										<span class="text-base-400"
+											>{$i18n.t('{{in}}→{{out}} tok', {
+												in: exec.tokens_in ?? 0,
+												out: exec.tokens_out ?? 0
+											})}</span
+										>
+									{/if}
+									{#if exec.chat_id}
+										<a
+											href="/c/{exec.chat_id}"
+											class="ms-auto text-brand-red hover:underline"
+											>{$i18n.t('Open chat')}</a
+										>
+									{/if}
+								</li>
+							{/each}
+						</ul>
+					{/if}
+				</section>
+				<section>
+					<h3 class="mb-2 text-sm font-medium text-base-700 dark:text-base-300">
+						{$i18n.t('Versions')}
+					</h3>
+					{#if versions.length === 0}
+						<p class="text-xs text-base-500">{$i18n.t('No versions recorded.')}</p>
+					{:else}
+						<ul class="flex flex-col gap-1.5">
+							{#each versions as version (version.id)}
+								<li
+									class="flex items-center gap-2 rounded-lg border border-base-200 px-3 py-2 text-xs dark:border-base-800"
+								>
+									<span class="font-medium text-base-900 dark:text-base-100"
+										>{$i18n.t('v{{version}}', { version: version.version })}</span
+									>
+									<span class="truncate text-base-500"
+										>{snapshotField(version, 'name') || '—'}</span
+									>
+									<span class="text-base-400">{formatTs(version.created_at)}</span>
+									<button
+										type="button"
+										class="ms-auto rounded border border-base-300 px-2 py-0.5 text-[11px] text-base-700 transition hover:bg-base-100 disabled:opacity-50 dark:border-base-700 dark:text-base-200 dark:hover:bg-base-800"
+										disabled={restoringVersion !== null || version.version ===
+											Number(historyTarget.version)}
+										on:click={() => restoreVersion(version)}
+									>
+										{restoringVersion === version.version
+											? $i18n.t('Restoring…')
+											: $i18n.t('Restore')}
+									</button>
+								</li>
+							{/each}
+						</ul>
+					{/if}
+				</section>
+			{/if}
+			<div class="flex justify-end pt-1">
+				<button
+					type="button"
+					class="rounded-lg border border-base-300 px-3 py-1.5 text-sm dark:border-base-700"
+					on:click={() => (historyTarget = null)}>{$i18n.t('Close')}</button
+				>
 			</div>
 		</div>
 	</Modal>
