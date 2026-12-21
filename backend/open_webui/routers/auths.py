@@ -237,6 +237,7 @@ async def get_session_user(
     response.headers['Cache-Control'] = 'no-store'
     expires_at = request.state.claims.get('exp')
     user_permissions = await get_permissions(user.id, await Config.get('user.permissions'), db=db)
+    first_user = await Users.get_first_user(db=db)
 
     response_data = {
         'expires_at': expires_at,
@@ -253,6 +254,7 @@ async def get_session_user(
         'status_message': user.status_message,
         'status_expires_at': user.status_expires_at,
         'permissions': user_permissions,
+        'is_primary_admin': bool(first_user and user.id == first_user.id),
     }
 
     return response_data

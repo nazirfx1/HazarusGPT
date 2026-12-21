@@ -188,6 +188,7 @@
 
 	// The rows' each binds `user`, so the signed-in user's id is read out here.
 	$: sessionUserId = $user?.id;
+	$: sessionUserIsPrimaryAdmin = $user?.is_primary_admin ?? false;
 
 	$: if (page !== null && orderBy !== null && direction !== null) {
 		getUserList();
@@ -650,7 +651,7 @@
 												</button>
 											{/if}
 
-											{#if user.role !== 'admin'}
+											{#if user.id !== sessionUserId && (user.role !== 'admin' || sessionUserIsPrimaryAdmin)}
 												<button
 													class="flex h-[1.6875rem] w-full cursor-pointer select-none items-center gap-2 rounded-xl bg-transparent px-2 text-[0.8125rem] hover:text-base-900 dark:hover:text-base-100"
 													type="button"

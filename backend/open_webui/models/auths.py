@@ -114,6 +114,7 @@ class SessionUserInfoResponse(SessionUserResponse, UserStatus):
     bio: str | None = None
     gender: str | None = None
     date_of_birth: dt.date | None = None
+    is_primary_admin: bool = False
 
 
 class AddUserResponse(UserProfileImageResponse):

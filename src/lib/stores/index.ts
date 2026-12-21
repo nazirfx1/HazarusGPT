@@ -724,4 +724,5 @@ export type SessionUser = {
 	bio?: string | null;
 	gender?: string | null;
 	date_of_birth?: string | null;
+	is_primary_admin?: boolean;
 };

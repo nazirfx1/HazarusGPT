@@ -1301,24 +1301,28 @@ async def delete_user_by_id(
     # Prevent deletion of the primary admin user
     try:
         first_user = await Users.get_first_user(db=db)
-        if first_user and user_id == first_user.id:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail=ERROR_MESSAGES.ACTION_PROHIBITED,
-            )
-    except HTTPException:
-        raise
     except Exception as e:
         log.error(f'Error checking primary admin status: {e}')
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail='Could not verify primary admin status.',
         )
+    if first_user and user_id == first_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=ERROR_MESSAGES.ACTION_PROHIBITED,
+        )
 
     if user.id != user_id:
         chat_ids = await Chats.get_chat_ids_by_user_id(user_id, db=db)
         target_user = await Users.get_user_by_id(user_id, db=db)
         if target_user:
+            # Only the primary admin may delete other admin accounts.
+            if target_user.role == 'admin' and (not first_user or user.id != first_user.id):
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail=ERROR_MESSAGES.ACTION_PROHIBITED,
+                )
             # Tombstone the identity so it cannot silently re-register.
             await DeletedUsers.record(
                 target_user.email,
