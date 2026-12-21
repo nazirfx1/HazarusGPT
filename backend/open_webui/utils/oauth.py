@@ -2217,7 +2217,7 @@ class OAuthManager(OAuthSessionRefresher):
             }
 
             # Email extraction
-            email_claim = auth_config.OAUTH_EMAIL_CLAIM
+            email_claim = OAUTH_PROVIDERS[provider].get('email_claim') or auth_config.OAUTH_EMAIL_CLAIM
             email = user_data.get(email_claim, '')
             # We currently mandate that email addresses are provided
             if not email:
@@ -2297,7 +2297,9 @@ class OAuthManager(OAuthSessionRefresher):
                 updated_fields = []
 
                 if auth_config.OAUTH_UPDATE_NAME_ON_LOGIN:
-                    username_claim = auth_config.OAUTH_USERNAME_CLAIM
+                    username_claim = (
+                        OAUTH_PROVIDERS[provider].get('username_claim') or auth_config.OAUTH_USERNAME_CLAIM
+                    )
                     if username_claim:
                         new_name = user_data.get(username_claim)
                         if new_name and new_name != user.name:
@@ -2308,7 +2310,9 @@ class OAuthManager(OAuthSessionRefresher):
                                 log.debug('Updated name for user %s', user.email)
 
                 if auth_config.OAUTH_UPDATE_EMAIL_ON_LOGIN:
-                    email_claim = auth_config.OAUTH_EMAIL_CLAIM
+                    email_claim = (
+                        OAUTH_PROVIDERS[provider].get('email_claim') or auth_config.OAUTH_EMAIL_CLAIM
+                    )
                     if email_claim:
                         new_email = user_data.get(email_claim)
                         if new_email and new_email.lower() != user.email.lower():
@@ -2324,7 +2328,9 @@ class OAuthManager(OAuthSessionRefresher):
 
                 # Update profile picture if enabled and different from current
                 if auth_config.OAUTH_UPDATE_PICTURE_ON_LOGIN:
-                    picture_claim = auth_config.OAUTH_PICTURE_CLAIM
+                    picture_claim = (
+                        OAUTH_PROVIDERS[provider].get('picture_claim') or auth_config.OAUTH_PICTURE_CLAIM
+                    )
                     if picture_claim:
                         new_picture_url = user_data.get(
                             picture_claim,
@@ -2359,7 +2365,9 @@ class OAuthManager(OAuthSessionRefresher):
                     if existing_user:
                         raise HTTPException(400, detail=ERROR_MESSAGES.EMAIL_TAKEN)
 
-                    picture_claim = auth_config.OAUTH_PICTURE_CLAIM
+                    picture_claim = (
+                        OAUTH_PROVIDERS[provider].get('picture_claim') or auth_config.OAUTH_PICTURE_CLAIM
+                    )
                     if picture_claim:
                         picture_url = user_data.get(
                             picture_claim,
@@ -2370,7 +2378,9 @@ class OAuthManager(OAuthSessionRefresher):
                         )
                     else:
                         picture_url = '/user.png'
-                    username_claim = auth_config.OAUTH_USERNAME_CLAIM
+                    username_claim = (
+                        OAUTH_PROVIDERS[provider].get('username_claim') or auth_config.OAUTH_USERNAME_CLAIM
+                    )
 
                     name = user_data.get(username_claim)
                     if not name:

@@ -3008,6 +3008,9 @@ async def load_oauth_providers():
         OAUTH_PROVIDERS['github'] = {
             'register': github_oauth_register,
             'sub_claim': 'id',
+            'username_claim': 'name',
+            'picture_claim': 'avatar_url',
+            'email_claim': 'email',
         }
 
     oauth_client_id = config.get('oauth.client_id')
