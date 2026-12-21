@@ -392,6 +392,12 @@ class UserRoleUpdateForm(BaseModel):
     role: str
 
 
+class UserBulkForm(BaseModel):
+    action: Literal['archive', 'restore', 'delete', 'set_role']
+    user_ids: list[str] = Field(max_length=200)
+    role: str | None = None
+
+
 class UserUpdateForm(BaseModel):
     role: str | None = None
     name: str | None = None
