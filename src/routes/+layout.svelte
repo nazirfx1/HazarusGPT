@@ -1301,7 +1301,7 @@
 				splash.remove();
 			} else {
 				splash.classList.add('splash-exit');
-				setTimeout(() => splash.remove(), 450);
+				setTimeout(() => splash.remove(), 1050);
 			}
 		}
 		loaded = true;
