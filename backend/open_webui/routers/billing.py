@@ -92,6 +92,15 @@ async def admin_usage(
     return {'events': await Billing.admin_usage(owner_type, owner_id, resource, days=days)}
 
 
+@router.get('/admin/usage/by-model')
+async def admin_usage_by_model(
+    days: int = Query(30, ge=1, le=365),
+    user=Depends(get_admin_user),
+):
+    """Admin analytics: per-model usage aggregated across all owners (Model Hub view)."""
+    return {'by_model': await Billing.usage_by_model(days=days)}
+
+
 @router.get('/admin/usage/rollup')
 async def admin_usage_rollup(days: int = Query(30, ge=1, le=365), user=Depends(get_admin_user)):
     """Admin analytics: usage totals grouped by owner and resource."""

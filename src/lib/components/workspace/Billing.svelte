@@ -8,6 +8,7 @@
 	import { user } from '$lib/stores';
 	import {
 		getAdminUsage,
+		getAdminUsageByModel,
 		getAdminUsageRollup,
 		getBillingPlans,
 		getMySubscription,
@@ -32,6 +33,7 @@
 	let usageByModel: ModelUsage[] = [];
 	let adminEvents: UsageEventRow[] = [];
 	let adminRollup: UsageRollupRow[] = [];
+	let adminByModel: ModelUsage[] = [];
 	let adminOwnerType = '';
 	let adminResource = '';
 	let adminDays = 30;
@@ -74,16 +76,18 @@
 		adminLoading = true;
 		try {
 			const token = getAccessToken();
-			const [events, rollup] = await Promise.all([
+			const [events, rollup, byModel] = await Promise.all([
 				getAdminUsage(token, {
 					owner_type: adminOwnerType || undefined,
 					resource: adminResource || undefined,
 					days: adminDays
 				}),
-				getAdminUsageRollup(token, adminDays)
+				getAdminUsageRollup(token, adminDays),
+				getAdminUsageByModel(token, adminDays).catch(() => ({ by_model: [] }))
 			]);
 			adminEvents = events.events.slice(0, 100);
 			adminRollup = rollup.rollup;
+			adminByModel = byModel.by_model;
 		} catch {
 			// admin analytics are best-effort
 		} finally {
@@ -272,6 +276,36 @@
 											<td class="px-3 py-1.5">{row.owner_type}</td>
 											<td class="px-3 py-1.5">{row.resource.replace(/_/g, ' ')}</td>
 											<td class="px-3 py-1.5 text-end font-medium">{row.units.toLocaleString()}</td>
+										</tr>
+									{/each}
+								</tbody>
+							</table>
+						</div>
+					{/if}
+
+					{#if adminByModel.length > 0}
+						<h3 class="mt-4 text-xs font-semibold text-base-500">
+							{$i18n.t('Usage by model (organization, last {{days}} days)', { days: adminDays })}
+						</h3>
+						<div class="mt-1 overflow-x-auto rounded-xl border border-base-200 dark:border-base-800">
+							<table class="w-full text-left text-xs">
+								<thead class="bg-base-50 text-base-500 dark:bg-base-900 dark:text-base-400">
+									<tr>
+										<th class="px-3 py-1.5 font-medium">{$i18n.t('Model')}</th>
+										<th class="px-3 py-1.5 font-medium">{$i18n.t('Resource')}</th>
+										<th class="px-3 py-1.5 text-end font-medium">{$i18n.t('Calls')}</th>
+										<th class="px-3 py-1.5 text-end font-medium">{$i18n.t('Tokens in')}</th>
+										<th class="px-3 py-1.5 text-end font-medium">{$i18n.t('Tokens out')}</th>
+									</tr>
+								</thead>
+								<tbody class="divide-y divide-base-100 dark:divide-base-800">
+									{#each adminByModel.slice(0, 25) as row, i (i)}
+										<tr>
+											<td class="max-w-48 truncate px-3 py-1.5">{row.model}</td>
+											<td class="px-3 py-1.5">{row.resource.replace(/_/g, ' ')}</td>
+											<td class="px-3 py-1.5 text-end font-medium">{row.units.toLocaleString()}</td>
+											<td class="px-3 py-1.5 text-end">{row.tokens_in.toLocaleString()}</td>
+											<td class="px-3 py-1.5 text-end">{row.tokens_out.toLocaleString()}</td>
 										</tr>
 									{/each}
 								</tbody>

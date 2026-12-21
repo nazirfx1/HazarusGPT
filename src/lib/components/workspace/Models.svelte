@@ -49,6 +49,7 @@
 	} from '$lib/apis/models';
 
 	import { getModels } from '$lib/apis';
+	import { getMyUsageByModel } from '$lib/apis/billing';
 	import { updateUserSettings } from '$lib/apis/users';
 
 	import { capitalizeFirstLetter, copyToClipboard } from '$lib/utils';
@@ -124,6 +125,8 @@
 	let page = 1;
 	let models = null;
 	let total = null;
+	// 30-day usage per model id, surfaced as a badge (Model Hub usage view).
+	let modelUsage: Record<string, number> = {};
 
 	let searchDebounceTimer: ReturnType<typeof setTimeout>;
 	let searchController: AbortController;
@@ -490,6 +493,16 @@
 		filters = { ...filters, viewOption: localStorage.workspaceViewOption ?? '' };
 		page = 1;
 
+		getMyUsageByModel(getAccessToken())
+			.then((res) => {
+				const agg: Record<string, number> = {};
+				for (const row of res.by_model ?? []) {
+					agg[row.model] = (agg[row.model] ?? 0) + (row.units ?? 0);
+				}
+				modelUsage = agg;
+			})
+			.catch(() => {});
+
 		await tick();
 		loaded = true;
 
@@ -810,6 +823,21 @@
 													</Tooltip>
 													{#if !model.write_access}
 														<Badge type="subtle" content={$i18n.t('Read Only')} />
+													{/if}
+													{#if modelUsage[model.id]}
+														<Tooltip
+															content={$i18n.t('{{count}} calls in the last 30 days', {
+																count: modelUsage[model.id]
+															})}
+															className="shrink-0"
+														>
+															<Badge
+																type="subtle"
+																content={$i18n.t('{{count}} / 30d', {
+																	count: modelUsage[model.id].toLocaleString()
+																})}
+															/>
+														</Tooltip>
 													{/if}
 
 													<Tooltip
