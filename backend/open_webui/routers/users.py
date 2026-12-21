@@ -20,6 +20,7 @@ from open_webui.env import ENABLE_PROFILE_IMAGE_URL_FORWARDING, PROFILE_IMAGE_AL
 from open_webui.internal.db import get_async_session
 from open_webui.models.auths import ApiKey, Auths
 from open_webui.models.config import Config
+from open_webui.models.deleted_users import DeletedUsers
 from open_webui.models.chat_messages import ChatMessages
 from open_webui.models.chats import Chats
 from open_webui.models.files import Files
@@ -899,6 +900,22 @@ class UserActiveResponse(UserStatus):
     model_config = ConfigDict(extra='allow')
 
 
+@router.get('/deleted-users', response_model=list)
+async def list_deleted_users(user=Depends(get_admin_user), db: AsyncSession = Depends(get_async_session)):
+    """List deletion tombstones — identities blocked from re-registering."""
+    return [record.model_dump() for record in await DeletedUsers.list_all(db=db)]
+
+
+@router.delete('/deleted-users/{record_id}', response_model=bool)
+async def remove_deleted_user_tombstone(
+    record_id: str, user=Depends(get_admin_user), db: AsyncSession = Depends(get_async_session)
+):
+    """Remove a tombstone so the identity may register again."""
+    if not await DeletedUsers.remove(record_id, db=db):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Tombstone not found.')
+    return True
+
+
 @router.get('/{user_id}', response_model=UserActiveResponse)
 async def get_user_by_id(user_id: str, user=Depends(get_admin_user), db: AsyncSession = Depends(get_async_session)):
 
@@ -1300,6 +1317,16 @@ async def delete_user_by_id(
 
     if user.id != user_id:
         chat_ids = await Chats.get_chat_ids_by_user_id(user_id, db=db)
+        target_user = await Users.get_user_by_id(user_id, db=db)
+        if target_user:
+            # Tombstone the identity so it cannot silently re-register.
+            await DeletedUsers.record(
+                target_user.email,
+                name=target_user.name,
+                oauth=target_user.oauth,
+                deleted_by=user.id,
+                db=db,
+            )
         result = await Auths.delete_auth_by_id(user_id, db=db)
 
         if result:

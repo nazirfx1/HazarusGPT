@@ -90,6 +90,7 @@ from open_webui.env import (
 from open_webui.events import EVENTS, publish_event
 from open_webui.models.auths import Auths
 from open_webui.models.config import Config
+from open_webui.models.deleted_users import DeletedUsers
 from open_webui.models.groups import GroupForm, GroupModel, Groups, GroupUpdateForm
 from open_webui.models.oauth_sessions import OAuthSessions
 from open_webui.models.users import Users
@@ -2359,6 +2360,14 @@ class OAuthManager(OAuthSessionRefresher):
                         data={'updated_fields': updated_fields, 'provider': provider},
                     )
             else:
+                # Deleted identities stay blocked — a hard delete is not a ban bypass.
+                if await DeletedUsers.is_blocked(email=email, provider=provider, sub=sub, db=db):
+                    log.warning(f'OAuth callback denied: deleted identity attempted sign-in ({provider})')
+                    raise HTTPException(
+                        status.HTTP_403_FORBIDDEN,
+                        detail=ERROR_MESSAGES.ACCESS_PROHIBITED,
+                    )
+
                 # If the user does not exist, check if signups are enabled
                 if auth_config.ENABLE_OAUTH_SIGNUP:
                     # Check if an existing user with the same email already exists
