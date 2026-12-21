@@ -101,6 +101,7 @@ from open_webui.utils.auth import (
     is_recent_auth,
     revoke_user_tokens,
 )
+from open_webui.utils.email_notifications import schedule_pending_approval, schedule_welcome
 from open_webui.utils.groups import apply_default_group_assignment
 from open_webui.utils.mfa import CHALLENGE_SECONDS
 from open_webui.utils.misc import parse_duration
@@ -2418,6 +2419,15 @@ class OAuthManager(OAuthSessionRefresher):
                         data={'role': user.role, 'provider': provider},
                     )
 
+                    # The identity provider vouches for the email address.
+                    verified = await Users.update_user_by_id(user.id, {'email_verified': True}, db=db)
+                    if verified:
+                        user = verified
+                    if user.role == 'pending':
+                        schedule_pending_approval(user)
+                    else:
+                        schedule_welcome(user)
+
                 else:
                     raise HTTPException(
                         status.HTTP_403_FORBIDDEN,
@@ -2448,6 +2458,12 @@ class OAuthManager(OAuthSessionRefresher):
         if error_message:
             redirect_url = f'{redirect_url}?error={urllib.parse.quote_plus(error_message)}'
             return RedirectResponse(url=redirect_url, headers=response.headers)
+
+        # OAuth-verified email: backfill the flag for accounts created before verification existed.
+        if user and not user.email_verified:
+            verified_user = await Users.update_user_by_id(user.id, {'email_verified': True}, db=db)
+            if verified_user:
+                user = verified_user
 
         response = RedirectResponse(url=redirect_url, headers=response.headers)
 

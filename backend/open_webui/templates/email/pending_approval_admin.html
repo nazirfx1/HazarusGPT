@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<p style="margin:0 0 12px;">Hi {{ admin_name }},</p>
+<p style="margin:0 0 12px;">A new user has registered on {{ app_name }} and is waiting for approval:</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 12px;background:#fafafa;border:1px solid #e4e4e7;border-radius:12px;">
+	<tr><td style="padding:14px 16px;font-size:14px;color:#18181b;"><strong>Name:</strong> {{ user_name }}</td></tr>
+	<tr><td style="padding:0 16px 14px;font-size:14px;color:#18181b;"><strong>Email:</strong> {{ user_email }}</td></tr>
+</table>
+<p style="margin:0;color:#71717a;font-size:13px;">Review pending users in the admin panel to approve or reject this account.</p>
+{% endblock %}
