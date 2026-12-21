@@ -76,7 +76,7 @@
 	let signInError = '';
 
 	const passwordFieldClass =
-		'flex h-10 w-full items-center rounded-lg border border-base-200 bg-base-0 px-3 transition-colors focus-within:border-base-400 dark:border-base-700 dark:bg-base-900 dark:focus-within:border-base-500';
+		'flex h-11 w-full items-center rounded-xl border border-base-300 bg-base-0 px-3.5 transition-all duration-200 focus-within:border-base-500 focus-within:shadow-[0_0_0_3px_rgba(0,0,0,0.05)] dark:border-base-700 dark:bg-base-900 dark:focus-within:border-base-500 dark:focus-within:shadow-[0_0_0_3px_rgba(255,255,255,0.07)]';
 	const passwordInputTextClass =
 		'text-sm text-base-900 outline-hidden placeholder:text-base-400 dark:text-base-100 dark:placeholder:text-base-500';
 	const passwordButtonClass =
@@ -513,7 +513,7 @@
 									</div>
 								{:else}
 									<form
-										class="flex flex-col"
+										class="auth-step flex flex-col"
 										on:submit={(e) => {
 											e.preventDefault();
 											submitHandler();
@@ -596,7 +596,7 @@
 									</div>
 								{:else}
 									<form
-										class="flex flex-col"
+										class="auth-step flex flex-col"
 										on:submit={(e) => {
 											e.preventDefault();
 											submitHandler();
@@ -662,8 +662,9 @@
 									</form>
 								{/if}
 							{:else}
+								{#key `${mode}-${authStep}`}
 								<form
-									class="flex flex-col"
+									class="auth-step flex flex-col"
 									on:submit={(e) => {
 										e.preventDefault();
 										submitHandler();
@@ -971,6 +972,7 @@
 										{/if}
 									{/if}
 								</form>
+								{/key}
 							{/if}
 
 							{#if (mode === 'ldap' || authStep === 'email') && mode !== 'forgot' && mode !== 'reset' && Object.keys($config?.oauth?.providers ?? {}).length > 0}
@@ -996,7 +998,7 @@
 											<svg
 												xmlns="http://www.w3.org/2000/svg"
 												viewBox="0 0 48 48"
-												class="size-3.5 shrink-0"
+												class="size-4 shrink-0"
 												aria-hidden="true"
 											>
 												<path
@@ -1026,7 +1028,7 @@
 											<svg
 												xmlns="http://www.w3.org/2000/svg"
 												viewBox="0 0 21 21"
-												class="size-3.5 shrink-0"
+												class="size-4 shrink-0"
 												aria-hidden="true"
 											>
 												<rect x="1" y="1" width="9" height="9" fill="#f25022" /><rect
@@ -1057,7 +1059,7 @@
 											<svg
 												xmlns="http://www.w3.org/2000/svg"
 												viewBox="0 0 24 24"
-												class="size-3.5 shrink-0"
+												class="size-4 shrink-0"
 												aria-hidden="true"
 											>
 												<path
@@ -1081,7 +1083,7 @@
 												viewBox="0 0 24 24"
 												stroke-width="1.5"
 												stroke="currentColor"
-												class="size-3.5 shrink-0"
+												class="size-4 shrink-0"
 												aria-hidden="true"
 											>
 												<path
@@ -1111,7 +1113,7 @@
 												viewBox="0 0 24 24"
 												stroke-width="1.5"
 												stroke="currentColor"
-												class="size-3.5 shrink-0"
+												class="size-4 shrink-0"
 												aria-hidden="true"
 											>
 												<path
@@ -1250,3 +1252,26 @@
 		{/if}
 	{/if}
 </div>
+
+<style>
+	.auth-step {
+		animation: auth-step-in 0.3s cubic-bezier(0.21, 1.02, 0.73, 1) both;
+	}
+
+	@keyframes auth-step-in {
+		from {
+			opacity: 0;
+			transform: translateY(8px);
+		}
+		to {
+			opacity: 1;
+			transform: translateY(0);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.auth-step {
+			animation: none;
+		}
+	}
+</style>
