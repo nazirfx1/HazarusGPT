@@ -28,14 +28,23 @@ Required env: `WEBUI_SECRET_KEY` (long random), `POSTGRES_PASSWORD`, `POSTGRES_U
 
 ## Backups
 
+Automated scripts (Phase 8):
+
 ```bash
-# Postgres
+./scripts/backup.sh            # -> backups/hazarus-db-*.sql.gz + hazarus-data-*.tar.gz + manifest
+./scripts/restore.sh --db <dump.sql.gz> --data <data.tar.gz>   # prompts for confirmation; --yes to skip
+```
+
+Options: `-o` output dir, `-f` compose file, `-e` env file, `-v` data volume override. Secrets (`.env*`) are intentionally excluded — manage them in your secrets manager.
+
+Manual equivalent:
+
+```bash
 docker compose -f docker-compose.prod.yaml exec postgres pg_dump -U $POSTGRES_USER $POSTGRES_DB | gzip > backup-$(date +%F).sql.gz
-# App data (uploads, vector store)
 docker run --rm -v hazarus-data:/data -v $PWD:/backup alpine tar czf /backup/hazarus-data-$(date +%F).tar.gz -C /data .
 ```
 
-Restore = reverse. Test restores quarterly — see BACKUP_AND_RECOVERY pending (Phase 8 remainder).
+Test restores quarterly — schedule a drill against staging.
 
 ## Reverse proxy / TLS
 Put Traefik or nginx in front; forward `X-Forwarded-Proto`/`X-Forwarded-For`; WebSocket upgrade headers required for `/ws`.
