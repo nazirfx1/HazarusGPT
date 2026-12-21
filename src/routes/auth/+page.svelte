@@ -82,6 +82,8 @@
 	const passwordButtonClass =
 		'text-base-400 transition hover:text-base-600 dark:text-base-500 dark:hover:text-base-300';
 
+	$: isEmailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+
 	const setSessionUser = async (sessionUser, redirectPath: string | null = null) => {
 		if (sessionUser) {
 			if (sessionUser.next_step === 'pending') {
@@ -443,9 +445,12 @@
 					{/if}
 				{:else}
 					<div class="my-auto flex flex-col justify-center items-center">
-						<div id="auth-login-card" class="my-auto w-full sm:max-w-sm">
-							{#if $config?.metadata?.auth_logo_position === 'center'}
-								<div class="flex justify-center mb-6">
+						<div
+							id="auth-login-card"
+							class="my-auto w-full max-w-sm rounded-2xl border border-base-200 bg-base-0 p-6 shadow-sm dark:border-base-800 dark:bg-base-900 sm:max-w-[400px] sm:p-8"
+						>
+							{#if $config?.metadata?.auth_logo_position !== 'top-right'}
+								<div class="mb-6 flex justify-center">
 									<!-- LICENSE covers this Hazarus sign-in logo.
 									Do not alter, remove, obscure, or replace it except as LICENSE permits:
 									https://docs.openwebui.com/license. -->
@@ -453,7 +458,7 @@
 										id="logo"
 										crossorigin="anonymous"
 										src="{WEBUI_BASE_URL}/static/favicon.png"
-										class="size-24 rounded-full"
+										class="size-12 rounded-full"
 										alt="{$WEBUI_NAME} logo"
 									/>
 								</div>
@@ -537,7 +542,12 @@
 												required
 											/>
 										</div>
-										<button class="mt-5 {primaryButtonClass}" type="submit" aria-disabled={submitting}>
+										<button
+											class="mt-5 {primaryButtonClass}"
+											type="submit"
+											aria-disabled={submitting}
+											disabled={!isEmailValid}
+										>
 											{#if submitting}
 												{$i18n.t('Sending...')}
 												<Spinner className="size-4" />
@@ -638,7 +648,12 @@
 												/>
 											</div>
 										</div>
-										<button class="mt-5 {primaryButtonClass}" type="submit" aria-disabled={submitting}>
+										<button
+											class="mt-5 {primaryButtonClass}"
+											type="submit"
+											aria-disabled={submitting}
+											disabled={!password}
+										>
 											{$i18n.t('Reset password')}
 											{#if submitting}
 												<Spinner className="size-4" />
@@ -701,7 +716,12 @@
 												/>
 											</div>
 
-											<button class="mt-5 {primaryButtonClass}" type="submit" aria-disabled={submitting}>
+											<button
+												class="mt-5 {primaryButtonClass}"
+												type="submit"
+												aria-disabled={submitting}
+												disabled={!isEmailValid}
+											>
 												{$i18n.t('Continue')}
 
 												{#if submitting}
@@ -750,7 +770,12 @@
 												</div>
 											</div>
 
-											<button class="mt-5 {primaryButtonClass}" type="submit" aria-disabled={submitting}>
+											<button
+												class="mt-5 {primaryButtonClass}"
+												type="submit"
+												aria-disabled={submitting}
+												disabled={!ldapUsername || !password}
+											>
 												{$i18n.t('Authenticate')}
 
 												{#if submitting}
@@ -806,7 +831,12 @@
 												/>
 											</div>
 
-											<button class="mt-5 {primaryButtonClass}" type="submit" aria-disabled={submitting}>
+											<button
+												class="mt-5 {primaryButtonClass}"
+												type="submit"
+												aria-disabled={submitting}
+												disabled={!password}
+											>
 												{$i18n.t('Sign in')}
 
 												{#if submitting}
@@ -918,7 +948,12 @@
 												{/if}
 											</div>
 
-											<button class="mt-5 {primaryButtonClass}" type="submit" aria-disabled={submitting}>
+											<button
+												class="mt-5 {primaryButtonClass}"
+												type="submit"
+												aria-disabled={submitting}
+												disabled={!name || !password}
+											>
 												{#if mode === 'ldap'}
 													{$i18n.t('Authenticate')}
 												{:else if mode === 'signin'}
@@ -1157,6 +1192,33 @@
 								</div>
 							</div>
 						{/if}
+						{#if $config?.legal_links?.terms_url || $config?.legal_links?.privacy_url}
+							<div
+								class="mt-6 flex items-center justify-center gap-3 text-xs text-base-500 dark:text-base-400"
+							>
+								{#if $config?.legal_links?.terms_url}
+									<a
+										href={$config.legal_links.terms_url}
+										target="_blank"
+										rel="noopener noreferrer"
+										class="transition-colors hover:text-base-800 dark:hover:text-base-200"
+										>{$i18n.t('Terms of Use')}</a
+									>
+								{/if}
+								{#if $config?.legal_links?.terms_url && $config?.legal_links?.privacy_url}
+									<span aria-hidden="true">·</span>
+								{/if}
+								{#if $config?.legal_links?.privacy_url}
+									<a
+										href={$config.legal_links.privacy_url}
+										target="_blank"
+										rel="noopener noreferrer"
+										class="transition-colors hover:text-base-800 dark:hover:text-base-200"
+										>{$i18n.t('Privacy Policy')}</a
+									>
+								{/if}
+							</div>
+						{/if}
 					</div>
 				{/if}
 						</div>
@@ -1164,7 +1226,7 @@
 				</div>
 		</div>
 
-		{#if !$config?.metadata?.auth_logo_position || $config?.metadata?.auth_logo_position === 'top-right'}
+		{#if $config?.metadata?.auth_logo_position === 'top-right'}
 			<div
 				class="fixed top-0 m-10 z-50"
 				class:start-0={!$config?.metadata?.auth_logo_position}

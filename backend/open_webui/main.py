@@ -124,6 +124,8 @@ from open_webui.env import (
     RESET_CONFIG_ON_START,
     SAFE_MODE,
     SCIM_TOKEN,
+    TERMS_OF_SERVICE_URL,
+    PRIVACY_POLICY_URL,
     USE_SLIM,
     VERSION,
     WEBSOCKET_HEARTBEAT_INTERVAL,
@@ -2733,6 +2735,10 @@ async def get_app_config(request: Request):
                     if license_metadata
                     else {}
                 ),
+                'legal_links': {
+                    'terms_url': TERMS_OF_SERVICE_URL,
+                    'privacy_url': PRIVACY_POLICY_URL,
+                },
             }
         ),
     }

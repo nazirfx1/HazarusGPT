@@ -871,6 +871,10 @@ SMTP_PASSWORD = os.getenv('SMTP_PASSWORD', '')
 SMTP_FROM = os.getenv('SMTP_FROM', SMTP_USER or 'no-reply@localhost')
 SMTP_TLS = os.getenv('SMTP_TLS', 'starttls').lower()  # 'starttls' | 'ssl' | 'none'
 PASSWORD_RESET_TOKEN_TTL_SECONDS = int(os.getenv('PASSWORD_RESET_TOKEN_TTL_SECONDS', str(60 * 60)))
+
+# Legal/footer links shown on the auth page (empty = hidden).
+TERMS_OF_SERVICE_URL = os.getenv('TERMS_OF_SERVICE_URL', '')
+PRIVACY_POLICY_URL = os.getenv('PRIVACY_POLICY_URL', '')
 PASSWORD_VALIDATION_REGEX_PATTERN = os.getenv(
     'PASSWORD_VALIDATION_REGEX_PATTERN',
     r'^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^\w\s]).{8,}$',

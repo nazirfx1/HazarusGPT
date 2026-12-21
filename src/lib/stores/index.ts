@@ -606,6 +606,10 @@ type Config = {
 		auth_logo_position?: 'center' | 'top-right';
 		login_footer?: string;
 	};
+	legal_links?: {
+		terms_url?: string;
+		privacy_url?: string;
+	};
 	audio?: {
 		realtime?: { enabled: boolean; model: string; voice: string };
 		stt: { engine: string };
