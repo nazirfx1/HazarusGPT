@@ -44,10 +44,10 @@
 
 	import ConfirmDialog from '$lib/components/common/ConfirmDialog.svelte';
 
+	import UsersIcon from '$lib/components/icons/Users.svelte';
 	import ChevronUp from '$lib/components/icons/ChevronUp.svelte';
 	import ChevronDown from '$lib/components/icons/ChevronDown.svelte';
 	import Banner from '$lib/components/common/Banner.svelte';
-	import Spinner from '$lib/components/common/Spinner.svelte';
 	import ProfilePreview from '$lib/components/channel/Messages/Message/ProfilePreview.svelte';
 
 	let searchInput: HTMLInputElement;
@@ -392,8 +392,17 @@
 {#if view === 'deleted'}
 	<DeletedUsersList />
 {:else if users === null || total === null}
-	<div class="my-10">
-		<Spinner className="size-5" />
+	<div class="space-y-1 py-4" aria-busy="true">
+		{#each Array(6) as _}
+			<div class="flex items-center gap-3 rounded-xl px-3 py-3">
+				<div class="size-8 animate-pulse rounded-full bg-base-200 dark:bg-base-300/40"></div>
+				<div class="flex-1 space-y-2">
+					<div class="h-3 w-1/3 animate-pulse rounded bg-base-200 dark:bg-base-300/40"></div>
+					<div class="h-2.5 w-1/4 animate-pulse rounded bg-base-200 dark:bg-base-300/40"></div>
+				</div>
+				<div class="h-5 w-16 animate-pulse rounded-full bg-base-200 dark:bg-base-300/40"></div>
+			</div>
+		{/each}
 	</div>
 {:else}
 	<UserFilterBar
@@ -418,6 +427,28 @@
 		onAddUser={() => (showAddUserModal = !showAddUserModal)}
 	/>
 
+	{#if users.length === 0}
+		<div class="flex flex-col items-center gap-2 py-16 text-center">
+			<UsersIcon className="size-10 text-base-300 dark:text-base-500" />
+			<p class="text-sm font-medium text-base-700 dark:text-base-300">
+				{show === 'archived'
+					? $i18n.t('No archived users')
+					: roleFilter === 'pending'
+						? $i18n.t('No pending users')
+						: query
+							? $i18n.t('No users match your search')
+							: $i18n.t('No users yet')}
+			</p>
+			{#if !query && show !== 'archived' && roleFilter === 'all'}
+				<button
+					class="mt-1 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-white transition-colors hover:opacity-90"
+					on:click={() => (showAddUserModal = !showAddUserModal)}
+				>
+					{$i18n.t('Add User')}
+				</button>
+			{/if}
+		</div>
+	{:else}
 	<div class="scrollbar-hidden relative whitespace-nowrap overflow-x-auto max-w-full">
 		<table class="w-full text-sm text-start text-base-500 dark:text-base-400 table-auto max-w-full">
 			<!-- Buttons reset text-transform, so the sortable headers get uppercase too. -->
@@ -732,6 +763,7 @@
 			</tbody>
 		</table>
 	</div>
+	{/if}
 
 	<div class=" text-base-500 text-xs mt-1.5 text-end">
 		ⓘ {$i18n.t("Click on the user role button to change a user's role.")}
