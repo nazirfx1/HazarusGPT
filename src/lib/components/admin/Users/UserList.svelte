@@ -37,13 +37,10 @@
 	import AddUserModal from '$lib/components/admin/Users/UserList/AddUserModal.svelte';
 	import DeletedUsersList from '$lib/components/admin/Users/DeletedUsersList.svelte';
 	import UserStats from '$lib/components/admin/Users/UserStats.svelte';
+	import UserFilterBar from '$lib/components/admin/Users/UserFilterBar.svelte';
 
 	import ConfirmDialog from '$lib/components/common/ConfirmDialog.svelte';
 
-	import FileNavIcon from '$lib/components/chat/FileNav/Icon.svelte';
-	import FilterMenu from '$lib/components/workspace/common/FilterMenu.svelte';
-	import XMark from '$lib/components/icons/XMark.svelte';
-	import Plus from '$lib/components/icons/Plus.svelte';
 	import ChevronUp from '$lib/components/icons/ChevronUp.svelte';
 	import ChevronDown from '$lib/components/icons/ChevronDown.svelte';
 	import Banner from '$lib/components/common/Banner.svelte';
@@ -286,118 +283,27 @@
 		<Spinner className="size-5" />
 	</div>
 {:else}
-	<div class="sticky top-0 z-10 bg-base-0 dark:bg-base-900">
-		<div class="flex h-8 items-center gap-1">
-			<div class="sr-only" aria-live="polite" aria-atomic="true">
-				{#if (query || roleFilter || groupFilter || show !== 'active') && total !== null}
-					{total === 0
-						? $i18n.t('No results found')
-						: total === 1
-							? $i18n.t('1 item')
-							: $i18n.t('{{count}} items', { count: total })}
-				{/if}
-			</div>
-			<label
-				class="flex h-full min-w-0 flex-1 items-center gap-2 px-1 text-base-400 dark:text-base-500"
-			>
-				<FileNavIcon name="search" class="size-3.5 shrink-0" />
-				<input
-					class="min-w-0 flex-1 bg-transparent text-[0.8125rem] text-base-800 outline-hidden placeholder:text-base-400 dark:text-base-100 dark:placeholder:text-base-500"
-					bind:this={searchInput}
-					bind:value={query}
-					on:input={handleSearchInput}
-					aria-label={$i18n.t('Search')}
-					placeholder={$i18n.t('Search')}
-				/>
-				{#if query}
-					<button
-						type="button"
-						class="flex size-4 shrink-0 items-center justify-center rounded-full hover:text-base-700 dark:hover:text-base-200"
-						aria-label={$i18n.t('Clear search')}
-						on:click={() => {
-							query = '';
-							handleSearchInput();
-							searchInput?.focus();
-						}}
-					>
-						<XMark className="size-3" strokeWidth="2" />
-					</button>
-				{/if}
-			</label>
-
-			<div class="flex shrink-0 items-center gap-1">
-				<FilterMenu
-					sections={[
-						{
-							label: $i18n.t('Show'),
-							value: show === 'active' ? '' : show,
-							items: [
-								{ value: '', label: $i18n.t('Active') },
-								{ value: 'archived', label: $i18n.t('Archived') },
-								{ value: 'all', label: $i18n.t('All') }
-							],
-							onChange: (value: string) => {
-								show = value || 'active';
-								applyFilters();
-							}
-						},
-						{
-							label: $i18n.t('Role'),
-							value: roleFilter,
-							items: [
-								{ value: 'admin', label: $i18n.t('Admin') },
-								{ value: 'user', label: $i18n.t('User') },
-								{ value: 'pending', label: $i18n.t('Pending') }
-							],
-							onChange: (value: string) => {
-								roleFilter = value;
-								applyFilters();
-							}
-						},
-						...(groups.length > 0
-							? [
-									{
-										label: $i18n.t('Group'),
-										value: groupFilter,
-										items: groups.map((group) => ({ value: group.id, label: group.name })),
-										onChange: (value: string) => {
-											groupFilter = value;
-											applyFilters();
-										}
-									}
-								]
-							: []),
-						{
-							label: $i18n.t('Sort'),
-							value: orderBy === 'created_at' ? '' : orderBy,
-							items: [
-								{ value: 'name', label: $i18n.t('Name') },
-								{ value: 'email', label: $i18n.t('Email') },
-								{ value: 'role', label: $i18n.t('Role') },
-								{ value: 'last_active_at', label: $i18n.t('Last Active') }
-							],
-							onChange: (value: string) => {
-								orderBy = value || 'created_at';
-								direction = value === 'last_active_at' ? 'desc' : 'asc';
-								page = 1;
-							}
-						}
-					]}
-				/>
-				<button
-					type="button"
-					class="relative flex size-6.5 shrink-0 items-center justify-center rounded-full border border-base-100 bg-base-50/60 text-base-500 transition-colors hover:bg-base-100 hover:text-base-900 aria-expanded:bg-base-100 aria-expanded:text-base-900 dark:border-base-850 dark:bg-base-850/50 dark:text-base-400 dark:hover:bg-base-850 dark:hover:text-base-0 dark:aria-expanded:bg-base-850 dark:aria-expanded:text-base-0"
-					aria-label={$i18n.t('Add User')}
-					title={$i18n.t('Add User')}
-					on:click={() => {
-						showAddUserModal = !showAddUserModal;
-					}}
-				>
-					<Plus className="size-3.5" strokeWidth="2" />
-				</button>
-			</div>
-		</div>
-	</div>
+	<UserFilterBar
+		bind:query
+		bind:searchInput
+		{show}
+		{roleFilter}
+		{groupFilter}
+		{groups}
+		{orderBy}
+		{direction}
+		{total}
+		onSearchInput={handleSearchInput}
+		onFiltersChange={(patch) => {
+			if (patch.show !== undefined) show = patch.show;
+			if (patch.roleFilter !== undefined) roleFilter = patch.roleFilter;
+			if (patch.groupFilter !== undefined) groupFilter = patch.groupFilter;
+			if (patch.orderBy !== undefined) orderBy = patch.orderBy;
+			if (patch.direction !== undefined) direction = patch.direction;
+			applyFilters();
+		}}
+		onAddUser={() => (showAddUserModal = !showAddUserModal)}
+	/>
 
 	<div class="scrollbar-hidden relative whitespace-nowrap overflow-x-auto max-w-full">
 		<table class="w-full text-sm text-start text-base-500 dark:text-base-400 table-auto max-w-full">
