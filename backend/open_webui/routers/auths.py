@@ -60,6 +60,7 @@ from open_webui.models.auths import (
     UpdatePasswordForm,
 )
 from open_webui.models.config import Config
+from open_webui.models.deleted_users import DeletedUsers
 from open_webui.models.email_verification import EmailVerificationTokens
 from open_webui.models.groups import Groups
 from open_webui.models.oauth_sessions import OAuthSessions
@@ -1035,6 +1036,13 @@ async def signup(
                 status.HTTP_400_BAD_REQUEST,
                 detail='CAPTCHA verification failed. Please try again.',
             )
+
+    # Hard-deleted identities cannot re-register with the same email.
+    if await DeletedUsers.is_blocked(email=form_data.email.lower(), db=db):
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN,
+            detail=ERROR_MESSAGES.ACCESS_PROHIBITED,
+        )
 
     has_users = await Users.has_users(db=db)
 
