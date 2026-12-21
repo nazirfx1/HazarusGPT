@@ -834,6 +834,69 @@ export const getUserDailyUsage = async (token: string): Promise<UserDailyUsage> 
 	return res.json();
 };
 
+export type DeletedUserTombstone = {
+	id: string;
+	email: string;
+	name: string | null;
+	oauth: Record<string, { sub?: string | number }> | null;
+	deleted_by: string | null;
+	created_at: number;
+};
+
+export const getDeletedUsers = async (token: string): Promise<DeletedUserTombstone[]> => {
+	let error = null;
+
+	const res = await fetch(`${WEBUI_API_BASE_URL}/users/deleted-users`, {
+		method: 'GET',
+		headers: {
+			'Content-Type': 'application/json',
+			...(token && { Authorization: `Bearer ${token}` })
+		}
+	})
+		.then(async (res) => {
+			if (!res.ok) throw await res.json();
+			return res.json();
+		})
+		.catch((err) => {
+			console.error(err);
+			error = err.detail;
+			return null;
+		});
+
+	if (error) {
+		throw error;
+	}
+
+	return res;
+};
+
+export const removeDeletedUserTombstone = async (token: string, recordId: string) => {
+	let error = null;
+
+	const res = await fetch(`${WEBUI_API_BASE_URL}/users/deleted-users/${recordId}`, {
+		method: 'DELETE',
+		headers: {
+			'Content-Type': 'application/json',
+			...(token && { Authorization: `Bearer ${token}` })
+		}
+	})
+		.then(async (res) => {
+			if (!res.ok) throw await res.json();
+			return res.json();
+		})
+		.catch((err) => {
+			console.error(err);
+			error = err.detail;
+			return null;
+		});
+
+	if (error) {
+		throw error;
+	}
+
+	return res;
+};
+
 export const revokeUserSessions = async (token: string, userId: string) => {
 	const response = await fetch(`${WEBUI_API_BASE_URL}/users/${userId}/sessions/revoke`, {
 		method: 'POST',

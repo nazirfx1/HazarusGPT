@@ -29,6 +29,7 @@
 
 	import EditUserModal from '$lib/components/admin/Users/UserList/EditUserModal.svelte';
 	import AddUserModal from '$lib/components/admin/Users/UserList/AddUserModal.svelte';
+	import DeletedUsersList from '$lib/components/admin/Users/DeletedUsersList.svelte';
 
 	import ConfirmDialog from '$lib/components/common/ConfirmDialog.svelte';
 
@@ -60,6 +61,7 @@
 	let roleFilter = '';
 	let groupFilter = '';
 	let show = 'active';
+	let view: 'users' | 'deleted' = 'users';
 	let groups: { id: string; name: string }[] = [];
 
 	let selectedUser = null;
@@ -224,6 +226,21 @@
 	}}
 />
 
+<div class="mb-2 flex items-center gap-1 rounded-full bg-base-50 p-0.5 dark:bg-base-850 w-fit">
+	{#each [{ id: 'users', label: $i18n.t('Users') }, { id: 'deleted', label: $i18n.t('Deleted') }] as tab (tab.id)}
+		<button
+			type="button"
+			class="rounded-full px-3 py-1 text-xs font-medium transition-colors {view === tab.id
+				? 'bg-white text-base-900 shadow-sm dark:bg-base-800 dark:text-base-100'
+				: 'text-base-500 hover:text-base-800 dark:text-base-400 dark:hover:text-base-200'}"
+			aria-pressed={view === tab.id}
+			on:click={() => (view = tab.id as 'users' | 'deleted')}
+		>
+			{tab.label}
+		</button>
+	{/each}
+</div>
+
 {#if ($config?.license_metadata?.seats ?? null) !== null && ($config?.user_count ?? 0) > $config?.license_metadata?.seats}
 	<div class=" mt-1 mb-2 text-xs text-red-500">
 		<Banner
@@ -239,7 +256,9 @@
 	</div>
 {/if}
 
-{#if users === null || total === null}
+{#if view === 'deleted'}
+	<DeletedUsersList />
+{:else if users === null || total === null}
 	<div class="my-10">
 		<Spinner className="size-5" />
 	</div>
