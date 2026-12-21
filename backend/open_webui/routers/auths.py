@@ -100,6 +100,7 @@ from open_webui.utils.groups import apply_default_group_assignment
 from open_webui.utils.json_codec import JSONCodec
 from open_webui.utils.mailer import dev_reset_url_allowed, send_password_reset_email
 from open_webui.utils.mfa import MFA_CONFIG_KEYS, MfaConfigForm, get_mfa_config, limit_account, update_mfa_config
+from open_webui.utils.turnstile import turnstile_enabled, verify_turnstile_token
 from open_webui.utils.misc import validate_email_format
 from open_webui.utils.rate_limit import RateLimiter
 from open_webui.utils.sessions import (
@@ -899,6 +900,14 @@ async def signin(
             )
             user, auth = authenticated if authenticated else (None, None)
     else:
+        if turnstile_enabled():
+            remote_ip = request.client.host if request.client else None
+            if not await verify_turnstile_token(form_data.turnstile_token, remote_ip):
+                raise HTTPException(
+                    status.HTTP_400_BAD_REQUEST,
+                    detail='CAPTCHA verification failed. Please try again.',
+                )
+
         # Repeated wrong passwords from elsewhere must not lock out browsers that already signed in
         device_claims = decode_token(request.cookies.get('device_cookie', '')) or {}
         device_auth = (
@@ -1019,6 +1028,14 @@ async def signup(
     form_data: SignupForm,
     db: AsyncSession = Depends(get_async_session),
 ):
+    if turnstile_enabled():
+        remote_ip = request.client.host if request.client else None
+        if not await verify_turnstile_token(form_data.turnstile_token, remote_ip):
+            raise HTTPException(
+                status.HTTP_400_BAD_REQUEST,
+                detail='CAPTCHA verification failed. Please try again.',
+            )
+
     has_users = await Users.has_users(db=db)
 
     if WEBUI_AUTH:

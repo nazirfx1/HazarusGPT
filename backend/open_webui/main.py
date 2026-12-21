@@ -128,6 +128,7 @@ from open_webui.env import (
     SAFE_MODE,
     SCIM_TOKEN,
     TERMS_OF_SERVICE_URL,
+    TURNSTILE_SITE_KEY,
     PRIVACY_POLICY_URL,
     USE_SLIM,
     VERSION,
@@ -2567,6 +2568,7 @@ async def get_app_config(request: Request):
             'password_validation_pattern': (
                 PASSWORD_VALIDATION_REGEX_PATTERN.pattern if ENABLE_PASSWORD_VALIDATION else None
             ),
+            'turnstile_site_key': TURNSTILE_SITE_KEY or None,
             'enable_ldap': config.get('ldap.enable'),
             'enable_signup': config.get('ui.enable_signup'),
             'enable_login_form': config.get('ui.enable_login_form'),
