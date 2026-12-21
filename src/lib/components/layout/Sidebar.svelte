@@ -1024,7 +1024,7 @@
 	const MIN_WIDTH = 220;
 	const MAX_WIDTH = 480;
 	let viewportWidth = 320;
-	$: mobileWidth = Math.min(300, Math.max(0, viewportWidth - 40));
+	$: mobileWidth = Math.min(260, Math.max(0, viewportWidth - 48));
 
 	let isResizing = false;
 	let activePointerId: number | null = null;
