@@ -41,7 +41,7 @@
 
 	import Spinner from '$lib/components/common/Spinner.svelte';
 	import Turnstile from '$lib/components/auth/Turnstile.svelte';
-	import HazarusGPTLogo from '$lib/components/common/HazarusGPTLogo.svelte';
+	import HazarusGPTLogo from '$lib/components/common/HazarusLogo.svelte';
 	import OnBoarding from '$lib/components/OnBoarding.svelte';
 	import {
 		labelClass,
