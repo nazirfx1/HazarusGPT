@@ -509,31 +509,101 @@
 						{$i18n.t('Your account is awaiting administrator approval.')}
 					</p>
 				{:else if verifyPending}
-					<div class="my-auto flex w-full max-w-sm flex-col items-center px-6 text-center">
-						<div
-							class="mb-5 flex size-12 items-center justify-center rounded-full bg-base-100 text-base-500 dark:bg-base-800 dark:text-base-400"
-						>
+					<div class="verify-pending my-auto flex w-full max-w-sm flex-col items-center px-6 text-center">
+						<div class="verify-emblem" aria-hidden="true">
+							<span class="verify-glow"></span>
+							<svg class="verify-ring" viewBox="0 0 96 96" fill="none">
+								<circle
+									cx="48"
+									cy="48"
+									r="44"
+									class="verify-ring-track"
+									stroke-width="3"
+								/>
+								<circle
+									cx="48"
+									cy="48"
+									r="44"
+									class="verify-ring-arc"
+									stroke-width="3"
+									stroke-linecap="round"
+									transform="rotate(-90 48 48)"
+								/>
+							</svg>
+							<div class="verify-mail">
+								<svg
+									xmlns="http://www.w3.org/2000/svg"
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="1.6"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									class="size-7"
+								>
+									<rect x="2.5" y="4.5" width="19" height="15" rx="3" />
+									<path d="m3 6.5 9 6.5 9-6.5" />
+								</svg>
+							</div>
+							<span class="verify-check">
+								<svg
+									xmlns="http://www.w3.org/2000/svg"
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="3.5"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									class="size-3.5"
+								>
+									<path d="M4.5 12.5l5 5L19.5 7" />
+								</svg>
+							</span>
+						</div>
+
+						<h1 class="verify-title mt-6 text-xl font-semibold tracking-tight">
+							{$i18n.t('Check your inbox')}
+						</h1>
+						<p class="verify-email-line mt-2 text-[0.9375rem] font-medium break-all">
+							{email}
+						</p>
+						<p class="mt-1.5 text-sm text-base-500 dark:text-base-400">
+							{$i18n.t('We sent a verification link to this address.')}
+						</p>
+
+						<ol class="verify-steps mt-6 flex flex-col gap-2.5 text-start">
+							<li>
+								<span class="verify-step-num">1</span>
+								{$i18n.t('Open the email from Hazarus')}
+							</li>
+							<li>
+								<span class="verify-step-num">2</span>
+								{$i18n.t('Click the verification link')}
+							</li>
+							<li>
+								<span class="verify-step-num">3</span>
+								{$i18n.t('Sign in to your account')}
+							</li>
+						</ol>
+
+						<p class="verify-note mt-5 flex items-center justify-center gap-1.5 text-xs text-base-400 dark:text-base-500">
 							<svg
 								xmlns="http://www.w3.org/2000/svg"
 								viewBox="0 0 20 20"
 								fill="currentColor"
-								class="size-6"
+								class="size-3.5"
 								aria-hidden="true"
 							>
-								<path d="M3 4a2 2 0 0 0-2 2v1.161l8.441 4.221a1.25 1.25 0 0 0 1.118 0L19 7.162V6a2 2 0 0 0-2-2H3Z" />
-								<path d="m19 8.839-7.77 3.885a2.75 2.75 0 0 1-2.46 0L1 8.839V14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8.839Z" />
+								<path
+									fill-rule="evenodd"
+									d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm.75-13a.75.75 0 0 0-1.5 0v5c0 .414.336.75.75.75h4a.75.75 0 0 0 0-1.5h-3.25V5Z"
+									clip-rule="evenodd"
+								/>
 							</svg>
-						</div>
-						<h1 class="text-lg font-semibold tracking-tight">
-							{$i18n.t('Verify your email')}
-						</h1>
-						<p class="mt-2 text-sm text-base-500 dark:text-base-400">
-							{$i18n.t(
-								'We sent a verification link to {{email}}. Open it within 24 hours to activate your account — unverified accounts are removed after that.',
-								{ email }
-							)}
+							{$i18n.t('The link expires in 24 hours — unverified accounts are removed.')}
 						</p>
-						<button class="mt-6 {primaryButtonClass}" type="button" on:click={goToSignIn}>
+
+						<button class="verify-cta mt-6 {primaryButtonClass}" type="button" on:click={goToSignIn}>
 							{$i18n.t('Back to sign in')}
 						</button>
 					</div>
@@ -1575,6 +1645,199 @@
 		.auth-card,
 		.auth-step {
 			animation: none;
+		}
+	}
+
+	/* --- Verify-email pending state ---------------------------------- */
+
+	.verify-pending {
+		animation: auth-step-in 0.35s cubic-bezier(0.21, 1.02, 0.73, 1) both;
+	}
+
+	.verify-emblem {
+		position: relative;
+		width: 6rem;
+		height: 6rem;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.verify-glow {
+		position: absolute;
+		inset: -18%;
+		border-radius: 9999px;
+		background: radial-gradient(
+			closest-side,
+			rgba(220, 38, 38, 0.16),
+			rgba(220, 38, 38, 0)
+		);
+		animation: verify-glow 2.8s ease-in-out infinite;
+	}
+
+	.verify-ring {
+		position: absolute;
+		inset: 0;
+		overflow: visible;
+	}
+
+	.verify-ring-track {
+		stroke: rgb(15 23 42 / 0.08);
+	}
+
+	:global(.dark) .verify-ring-track {
+		stroke: rgb(255 255 255 / 0.08);
+	}
+
+	.verify-ring-arc {
+		stroke: #dc2626;
+		stroke-dasharray: 276.5;
+		stroke-dashoffset: 276.5;
+		animation: verify-ring-draw 1.1s cubic-bezier(0.65, 0, 0.35, 1) 0.15s forwards;
+	}
+
+	.verify-mail {
+		position: relative;
+		color: rgb(15 23 42 / 0.65);
+		animation:
+			verify-mail-in 0.5s cubic-bezier(0.21, 1.02, 0.73, 1) 0.25s both,
+			verify-mail-float 3.2s ease-in-out 1.4s infinite;
+	}
+
+	:global(.dark) .verify-mail {
+		color: rgb(255 255 255 / 0.7);
+	}
+
+	.verify-check {
+		position: absolute;
+		right: 4%;
+		bottom: 6%;
+		display: flex;
+		width: 1.5rem;
+		height: 1.5rem;
+		align-items: center;
+		justify-content: center;
+		border-radius: 9999px;
+		background: #dc2626;
+		color: #fff;
+		box-shadow: 0 2px 8px rgba(220, 38, 38, 0.35);
+		transform: scale(0);
+		animation: verify-check-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) 1.05s forwards;
+	}
+
+	.verify-title {
+		animation: verify-fade-up 0.4s ease-out 0.5s both;
+	}
+
+	.verify-email-line {
+		color: rgb(15 23 42 / 0.85);
+		animation: verify-fade-up 0.4s ease-out 0.6s both;
+	}
+
+	:global(.dark) .verify-email-line {
+		color: rgb(255 255 255 / 0.9);
+	}
+
+	.verify-steps {
+		width: 100%;
+		max-width: 17rem;
+		padding: 0.875rem 1rem;
+		border-radius: 1rem;
+		background: rgb(15 23 42 / 0.03);
+		font-size: 0.8125rem;
+		color: rgb(15 23 42 / 0.7);
+	}
+
+	:global(.dark) .verify-steps {
+		background: rgb(255 255 255 / 0.04);
+		color: rgb(255 255 255 / 0.65);
+	}
+
+	.verify-steps li {
+		display: flex;
+		align-items: center;
+		gap: 0.625rem;
+		animation: verify-fade-up 0.4s ease-out both;
+	}
+
+	.verify-steps li:nth-child(1) { animation-delay: 0.7s; }
+	.verify-steps li:nth-child(2) { animation-delay: 0.8s; }
+	.verify-steps li:nth-child(3) { animation-delay: 0.9s; }
+
+	.verify-step-num {
+		display: inline-flex;
+		width: 1.25rem;
+		height: 1.25rem;
+		flex-shrink: 0;
+		align-items: center;
+		justify-content: center;
+		border-radius: 9999px;
+		background: #dc2626;
+		color: #fff;
+		font-size: 0.6875rem;
+		font-weight: 600;
+	}
+
+	.verify-note {
+		animation: verify-fade-up 0.4s ease-out 1s both;
+	}
+
+	.verify-cta {
+		animation: verify-fade-up 0.4s ease-out 1.1s both;
+	}
+
+	@keyframes verify-ring-draw {
+		to { stroke-dashoffset: 0; }
+	}
+
+	@keyframes verify-glow {
+		0%, 100% { opacity: 0.55; transform: scale(0.92); }
+		50% { opacity: 1; transform: scale(1.05); }
+	}
+
+	@keyframes verify-mail-in {
+		from { opacity: 0; transform: translateY(10px) scale(0.85); }
+		to { opacity: 1; transform: translateY(0) scale(1); }
+	}
+
+	@keyframes verify-mail-float {
+		0%, 100% { transform: translateY(0); }
+		50% { transform: translateY(-3px); }
+	}
+
+	@keyframes verify-check-pop {
+		0% { transform: scale(0) rotate(-30deg); }
+		100% { transform: scale(1) rotate(0deg); }
+	}
+
+	@keyframes verify-fade-up {
+		from { opacity: 0; transform: translateY(8px); }
+		to { opacity: 1; transform: translateY(0); }
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.verify-pending,
+		.verify-title,
+		.verify-email-line,
+		.verify-steps li,
+		.verify-note,
+		.verify-cta {
+			animation: none;
+		}
+
+		.verify-glow,
+		.verify-mail,
+		.verify-ring-arc,
+		.verify-check {
+			animation: none;
+		}
+
+		.verify-ring-arc {
+			stroke-dashoffset: 0;
+		}
+
+		.verify-check {
+			transform: scale(1);
 		}
 	}
 </style>
