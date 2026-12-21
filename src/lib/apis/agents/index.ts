@@ -46,6 +46,15 @@ export type AgentExecution = {
 	finished_at: number | null;
 };
 
+export type AgentVersion = {
+	id: string;
+	agent_id: string;
+	version: number;
+	snapshot: Record<string, unknown>;
+	created_by: string;
+	created_at: number;
+};
+
 export type AgentForm = {
 	name: string;
 	description?: string | null;
@@ -92,6 +101,8 @@ export const deleteAgent = (token: string, id: string) =>
 	request<boolean>(token, `/id/${id}/delete`, 'DELETE');
 export const getAgentExecutions = (token: string, id: string) =>
 	request<AgentExecution[]>(token, `/id/${id}/executions`);
+export const getAgentVersions = (token: string, id: string) =>
+	request<AgentVersion[]>(token, `/id/${id}/versions`);
 export const executeAgent = (token: string, id: string, task?: string) =>
 	request<{ execution: AgentExecution; chat_id: string; task_queued?: boolean }>(
 		token,
