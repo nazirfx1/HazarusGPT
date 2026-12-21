@@ -39,6 +39,7 @@
 	import { generateInitialsImage, getUserTimezone } from '$lib/utils';
 
 	import Spinner from '$lib/components/common/Spinner.svelte';
+	import Turnstile from '$lib/components/auth/Turnstile.svelte';
 	import HazarusLogo from '$lib/components/common/HazarusLogo.svelte';
 	import OnBoarding from '$lib/components/OnBoarding.svelte';
 	import {
@@ -80,6 +81,10 @@
 
 	let submitting = false;
 	let signInError = '';
+	let turnstileToken = '';
+	let turnstile: Turnstile;
+	$: turnstileSiteKey = $config?.features?.turnstile_site_key ?? null;
+	$: turnstileRequired = !!turnstileSiteKey && mode !== 'ldap' && authStep === 'credentials';
 
 	const passwordFieldClass =
 		'flex h-11 w-full items-center rounded-2xl border border-base-300 bg-base-0 px-3.5 transition-all duration-200 focus-within:border-base-500 focus-within:shadow-[0_0_0_3px_rgba(0,0,0,0.05)] dark:border-base-700 dark:bg-base-900 dark:focus-within:border-base-500 dark:focus-within:shadow-[0_0_0_3px_rgba(255,255,255,0.07)]';
@@ -145,9 +150,10 @@
 	};
 
 	const signInHandler = async () => {
-		const sessionUser = await userSignIn(email, password).catch((error) => {
+		const sessionUser = await userSignIn(email, password, turnstileToken).catch((error) => {
 			toast.error(`${error}`);
 			signInError = `${error}`;
+			turnstile?.reset();
 			return null;
 		});
 
@@ -162,12 +168,17 @@
 			}
 		}
 
-		const sessionUser = await userSignUp(name, email, password, generateInitialsImage(name)).catch(
-			(error) => {
-				toast.error(`${error}`);
-				return null;
-			}
-		);
+		const sessionUser = await userSignUp(
+			name,
+			email,
+			password,
+			generateInitialsImage(name),
+			turnstileToken
+		).catch((error) => {
+			toast.error(`${error}`);
+			turnstile?.reset();
+			return null;
+		});
 
 		await setSessionUser(sessionUser);
 	};
@@ -1021,11 +1032,15 @@
 												/>
 											</div>
 
+											{#if turnstileSiteKey}
+												<Turnstile bind:this={turnstile} sitekey={turnstileSiteKey} bind:token={turnstileToken} />
+											{/if}
+
 											<button
 												class="mt-5 {primaryButtonClass}"
 												type="submit"
-												aria-disabled={submitting}
-												disabled={!password}
+												aria-disabled={submitting || (turnstileRequired && !turnstileToken)}
+												disabled={!password || (turnstileRequired && !turnstileToken)}
 											>
 												{$i18n.t('Sign in')}
 
@@ -1178,11 +1193,15 @@
 												{/if}
 											</div>
 
+											{#if turnstileSiteKey}
+												<Turnstile bind:this={turnstile} sitekey={turnstileSiteKey} bind:token={turnstileToken} />
+											{/if}
+
 											<button
 												class="mt-5 {primaryButtonClass}"
 												type="submit"
-												aria-disabled={submitting}
-												disabled={!name || !password}
+												aria-disabled={submitting || (turnstileRequired && !turnstileToken)}
+												disabled={!name || !password || (turnstileRequired && !turnstileToken)}
 											>
 												{#if mode === 'ldap'}
 													{$i18n.t('Authenticate')}

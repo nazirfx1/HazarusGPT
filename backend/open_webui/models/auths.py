@@ -181,6 +181,7 @@ SigninResult = SessionResult | MfaChallengeResponse | PendingUserResponse
 class SigninForm(BaseModel):
     email: str
     password: str
+    turnstile_token: str | None = None
 
     @field_validator('email')
     @classmethod
@@ -221,6 +222,7 @@ class SignupForm(BaseModel):
     email: str
     password: str
     profile_image_url: str | None = '/user.png'
+    turnstile_token: str | None = None
 
     @field_validator('email')
     @classmethod
