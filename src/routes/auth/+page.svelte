@@ -76,7 +76,7 @@
 	let signInError = '';
 
 	const passwordFieldClass =
-		'flex h-11 w-full items-center rounded-xl border border-base-300 bg-base-0 px-3.5 transition-all duration-200 focus-within:border-base-500 focus-within:shadow-[0_0_0_3px_rgba(0,0,0,0.05)] dark:border-base-700 dark:bg-base-900 dark:focus-within:border-base-500 dark:focus-within:shadow-[0_0_0_3px_rgba(255,255,255,0.07)]';
+		'flex h-11 w-full items-center rounded-2xl border border-base-300 bg-base-0 px-3.5 transition-all duration-200 focus-within:border-base-500 focus-within:shadow-[0_0_0_3px_rgba(0,0,0,0.05)] dark:border-base-700 dark:bg-base-900 dark:focus-within:border-base-500 dark:focus-within:shadow-[0_0_0_3px_rgba(255,255,255,0.07)]';
 	const passwordInputTextClass =
 		'text-sm text-base-900 outline-hidden placeholder:text-base-400 dark:text-base-100 dark:placeholder:text-base-500';
 	const passwordButtonClass =
@@ -447,7 +447,7 @@
 					<div class="my-auto flex flex-col justify-center items-center">
 						<div
 							id="auth-login-card"
-							class="my-auto w-full max-w-sm rounded-2xl border border-base-200 bg-base-0 p-6 shadow-sm dark:border-base-800 dark:bg-base-900 sm:max-w-[400px] sm:p-8"
+							class="auth-card my-auto w-full max-w-sm rounded-3xl border border-base-200 bg-base-0 p-6 shadow-sm dark:border-base-800 dark:bg-base-900 sm:max-w-[400px] sm:p-8"
 						>
 							{#if $config?.metadata?.auth_logo_position !== 'top-right'}
 								<div class="mb-6 flex justify-center">
@@ -671,7 +671,7 @@
 									}}
 								>
 									{#if authStep === 'email' && mode !== 'ldap'}
-										<div>
+										<div class="text-center">
 											<h1 class="text-xl font-semibold tracking-tight">
 												{#if $config?.onboarding ?? false}
 													{$i18n.t(`Get started with {{WEBUI_NAME}}`, { WEBUI_NAME: $WEBUI_NAME })}
@@ -693,7 +693,9 @@
 												<p class="mt-1.5 text-sm text-base-500 dark:text-base-400">
 													{mode === 'signup'
 														? $i18n.t('Enter your email to get started.')
-														: $i18n.t('Enter your email to continue.')}
+														: $i18n.t(
+																"You'll get smarter responses and can upload files, images, and more."
+															)}
 												</p>
 											{/if}
 										</div>
@@ -806,7 +808,7 @@
 											</svg>
 											{$i18n.t('Back')}
 										</button>
-										<div>
+										<div class="text-center">
 											<h1 class="text-xl font-semibold tracking-tight">
 												{$i18n.t('Enter your password')}
 											</h1>
@@ -1254,6 +1256,21 @@
 </div>
 
 <style>
+	.auth-card {
+		animation: auth-card-in 0.4s cubic-bezier(0.21, 1.02, 0.73, 1) both;
+	}
+
+	@keyframes auth-card-in {
+		from {
+			opacity: 0;
+			transform: translateY(12px) scale(0.98);
+		}
+		to {
+			opacity: 1;
+			transform: translateY(0) scale(1);
+		}
+	}
+
 	.auth-step {
 		animation: auth-step-in 0.3s cubic-bezier(0.21, 1.02, 0.73, 1) both;
 	}
@@ -1270,6 +1287,7 @@
 	}
 
 	@media (prefers-reduced-motion: reduce) {
+		.auth-card,
 		.auth-step {
 			animation: none;
 		}
