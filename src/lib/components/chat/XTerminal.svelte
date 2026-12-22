@@ -418,7 +418,7 @@
 					type="button"
 					class="min-w-8 shrink-0 rounded-md px-2.5 py-1 font-mono text-xs transition {key.ctrl &&
 					ctrlHeld
-						? 'bg-base-900 text-base-0 dark:bg-base-100 dark:text-base-900'
+						? 'bg-accent text-white dark:bg-accent dark:text-white'
 						: 'bg-base-50 text-base-600 dark:bg-base-850 dark:text-base-300'}"
 					aria-label={key.name}
 					aria-pressed={key.ctrl ? ctrlHeld : undefined}

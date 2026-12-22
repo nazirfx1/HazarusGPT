@@ -12,8 +12,8 @@
 	$: opened = !!$page.state.inbox && $page.state.inboxUserId === $user?.id;
 	$: activeClass =
 		($settings?.highContrastMode ?? false)
-			? 'bg-base-1000/[0.035] dark:bg-base-0/[0.06]'
-			: 'bg-base-1000/[0.035] dark:bg-base-0/[0.045]';
+			? 'bg-accent-soft'
+			: 'bg-accent-soft';
 </script>
 
 <Tooltip content={$i18n.t('Notifications')} placement="bottom">

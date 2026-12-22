@@ -1166,7 +1166,7 @@
 											class="-ms-1 me-1 flex size-3.5 items-center justify-center rounded border disabled:opacity-40 {selectedModelIds.has(
 												model.id
 											)
-												? 'border-base-900 bg-base-900 text-base-0 dark:border-base-200 dark:bg-base-200 dark:text-base-900'
+												? 'border-accent bg-accent text-white dark:border-accent dark:bg-accent dark:text-white'
 												: 'border-base-300 dark:border-base-600'}"
 											on:click={(event) => selectModel(model.id, event.shiftKey)}
 										>
@@ -1477,7 +1477,7 @@
 
 				<div class="flex justify-end pt-3 text-sm font-normal">
 					<button
-						class="flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-base-900 px-2.5 text-xs font-normal text-base-0 transition hover:bg-base-1000 disabled:opacity-60 dark:bg-base-100 dark:text-base-900 dark:hover:bg-base-0 disabled:cursor-not-allowed"
+						class="flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-accent px-2.5 text-xs font-normal text-white transition hover:bg-accent-strong disabled:opacity-60 dark:bg-accent dark:text-white dark:hover:bg-accent-strong disabled:cursor-not-allowed"
 						type="button"
 						disabled={(!modelOrderDirty && !modelDefaultsDirty) ||
 							savingModelOrder ||

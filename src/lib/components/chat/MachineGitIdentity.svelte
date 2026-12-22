@@ -86,7 +86,7 @@
 			/>
 			<button
 				type="submit"
-				class="flex h-7 shrink-0 items-center gap-1.5 rounded-lg bg-base-900 px-2 text-base-0 hover:bg-base-1000 dark:bg-base-100 dark:text-base-900 {saving
+				class="flex h-7 shrink-0 items-center gap-1.5 rounded-lg bg-accent px-2 text-white hover:bg-accent-strong dark:bg-accent dark:text-white {saving
 					? 'cursor-wait'
 					: 'disabled:cursor-not-allowed disabled:opacity-50'}"
 				disabled={saving || !changed || !name.trim() || !email.trim()}

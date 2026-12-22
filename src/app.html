@@ -32,7 +32,7 @@
 			name="viewport"
 			content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
 		/>
-		<meta name="theme-color" content="#09090b" />
+		<meta name="theme-color" content="#0a0a0a" />
 		<meta name="robots" content="noindex,nofollow" />
 
 		<script>
@@ -76,13 +76,13 @@
 
 				if (localStorage.theme === 'system') {
 					document.documentElement.classList.add(prefersDarkTheme ? 'dark' : 'light');
-					metaThemeColorTag.setAttribute('content', prefersDarkTheme ? '#09090b' : '#ffffff');
+					metaThemeColorTag.setAttribute('content', prefersDarkTheme ? '#0a0a0a' : '#ffffff');
 				} else if (localStorage.theme === 'light') {
 					document.documentElement.classList.add('light');
 					metaThemeColorTag.setAttribute('content', '#ffffff');
 				} else {
 					document.documentElement.classList.add('dark');
-					metaThemeColorTag.setAttribute('content', '#09090b');
+					metaThemeColorTag.setAttribute('content', '#0a0a0a');
 				}
 
 				// User theme colours; keep in sync with applyThemeColors in $lib/utils/theme.
@@ -128,7 +128,7 @@
 						if (e.matches) {
 							document.documentElement.classList.add('dark');
 							document.documentElement.classList.remove('light');
-							metaThemeColorTag.setAttribute('content', '#09090b');
+							metaThemeColorTag.setAttribute('content', '#0a0a0a');
 						} else {
 							document.documentElement.classList.add('light');
 							document.documentElement.classList.remove('dark');
@@ -205,7 +205,7 @@
 		}
 
 		html.dark #splash-screen {
-			background: #09090b;
+			background: #0a0a0a;
 		}
 
 		#splash-screen.splash-exit {

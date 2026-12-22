@@ -449,12 +449,12 @@ p[dir='auto'] {
 
 :focus-visible:not(.ProseMirror):not([contenteditable='true']):not(input):not(textarea),
 .focus-ring:focus-visible {
-	outline: 2px solid theme(--color-blue-500);
+	outline: 2px solid var(--color-accent);
 	outline-offset: -2px;
 }
 
 html.high-contrast :is(input, textarea, [contenteditable='true'], .ProseMirror):focus-visible {
-	outline: 2px solid theme(--color-blue-500);
+	outline: 2px solid var(--color-accent);
 	outline-offset: -2px;
 }
 

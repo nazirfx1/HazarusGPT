@@ -3211,8 +3211,8 @@ async def get_manifest_json():
             'description': f'{app.state.WEBUI_NAME} is an open, extensible, user-friendly interface for AI that adapts to your workflow.',
             'start_url': '/',
             'display': 'standalone',
-            'background_color': '#09090b',
-            'theme_color': '#09090b',
+            'background_color': '#0a0a0a',
+            'theme_color': '#0a0a0a',
             'icons': [
                 # LICENSE covers this Hazarus install icon.
                 # Do not alter, remove, obscure, or replace it except as LICENSE permits:

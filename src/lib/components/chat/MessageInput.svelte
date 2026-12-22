@@ -3153,7 +3153,7 @@
 													content={callActive ? $i18n.t('Call in progress') : $i18n.t('Voice mode')}
 												>
 													<button
-														class=" bg-base-1000 text-base-0 hover:bg-base-900 dark:bg-base-0 dark:text-base-1000 dark:hover:bg-base-100 transition rounded-full p-[0.3125rem] self-center"
+														class=" bg-accent text-white hover:bg-accent-strong dark:bg-accent dark:text-white dark:hover:bg-accent-strong transition rounded-full p-[0.3125rem] self-center"
 														class:call-active={callActive}
 														type="button"
 														on:click={async () => {
@@ -3228,7 +3228,7 @@
 															: `${inputId}-send-message-button`}
 														aria-label={$i18n.t('Send message')}
 														class="{!(prompt === '' && files.length === 0)
-															? 'bg-base-1000 text-base-0 hover:bg-base-900 dark:bg-base-0 dark:text-base-1000 dark:hover:bg-base-100 '
+															? 'bg-accent text-white hover:bg-accent-strong dark:bg-accent dark:hover:bg-accent-strong '
 															: 'text-base-0 bg-base-200 dark:text-base-900 dark:bg-base-700 disabled'} transition rounded-full p-[0.3125rem] self-center"
 														type="submit"
 														disabled={prompt === '' && files.length === 0}

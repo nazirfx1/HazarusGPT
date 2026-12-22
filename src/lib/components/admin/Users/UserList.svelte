@@ -134,12 +134,12 @@
 	};
 
 	$: roleClass = (role) => {
-		// Measured from the reference role pill: an indigo label (lighter in dark mode) over an 18%
-		// wash of indigo. Users get the same treatment in green; pending stays quiet.
+		// Role pill: brand-red label over a red wash for admins (lighter in dark mode).
+		// Users get the same treatment in green; pending stays quiet.
 		if (role === 'admin') {
 			return ($settings?.highContrastMode ?? false)
-				? 'text-[#434eb8] bg-[#5e6ad2]/[0.18] dark:text-[#919eff]'
-				: 'text-[#5e6ad2] bg-[#5e6ad2]/[0.18] dark:text-[#919eff]';
+				? 'text-brand-red-800 bg-brand-red-600/[0.22] dark:text-brand-red-200'
+				: 'text-brand-red-700 bg-brand-red-500/[0.18] dark:text-brand-red-300';
 		}
 		if (role === 'user') {
 			return ($settings?.highContrastMode ?? false)
@@ -441,7 +441,7 @@
 			</p>
 			{#if !query && show !== 'archived' && roleFilter === 'all'}
 				<button
-					class="mt-1 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-white transition-colors hover:opacity-90"
+					class="mt-1 rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-accent-strong"
 					on:click={() => (showAddUserModal = !showAddUserModal)}
 				>
 					{$i18n.t('Add User')}

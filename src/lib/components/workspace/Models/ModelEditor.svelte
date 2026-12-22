@@ -1069,7 +1069,7 @@
 			<div class="flex shrink-0 justify-end py-2" class:px-1={admin} class:px-3={!admin}>
 				<button
 					type="button"
-					class="flex h-7 items-center gap-1.5 rounded-lg bg-base-900 px-2.5 text-xs text-base-0 transition hover:bg-base-1000 disabled:opacity-60 dark:bg-base-100 dark:text-base-900 dark:hover:bg-base-0"
+					class="flex h-7 items-center gap-1.5 rounded-lg bg-accent px-2.5 text-xs text-white transition hover:bg-accent-strong disabled:opacity-60 dark:bg-accent dark:text-white dark:hover:bg-accent-strong"
 					disabled={promotingVersion}
 					on:click={() => historyMenu.requestPromotion()}
 				>
@@ -1234,7 +1234,7 @@
 												>
 													<div class="m-1">
 														<div
-															class="rounded-full bg-base-900 p-1 text-base-0 shadow-sm transition dark:bg-base-0 dark:text-base-1000"
+															class="rounded-full bg-accent p-1 text-white shadow-sm transition dark:bg-accent dark:text-white"
 														>
 															<svg
 																xmlns="http://www.w3.org/2000/svg"
@@ -2030,7 +2030,7 @@
 				{/if}
 				<button
 					form={formId}
-					class="flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-base-900 px-2.5 text-xs font-normal text-base-0 transition hover:bg-base-1000 disabled:opacity-60 dark:bg-base-100 dark:text-base-900 dark:hover:bg-base-0"
+					class="flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-accent px-2.5 text-xs font-normal text-white transition hover:bg-accent-strong disabled:opacity-60 dark:bg-accent dark:text-white dark:hover:bg-accent-strong"
 					type="submit"
 					disabled={loading || (edit && !configurationChanged)}
 				>

@@ -125,8 +125,8 @@
 	$: roleClass = (role: string) => {
 		if (role === 'admin') {
 			return ($settings?.highContrastMode ?? false)
-				? 'text-[#434eb8] bg-[#5e6ad2]/[0.18] dark:text-[#919eff]'
-				: 'text-[#5e6ad2] bg-[#5e6ad2]/[0.18] dark:text-[#919eff]';
+				? 'text-brand-red-800 bg-brand-red-600/[0.22] dark:text-brand-red-200'
+				: 'text-brand-red-700 bg-brand-red-500/[0.18] dark:text-brand-red-300';
 		}
 		if (role === 'user') {
 			return ($settings?.highContrastMode ?? false)

@@ -137,7 +137,7 @@
 									<div
 										class="mb-2 text-[0.6875rem] font-normal uppercase tracking-wide {section ===
 										'added'
-											? 'text-blue-600 dark:text-blue-300'
+											? 'text-accent-strong dark:text-brand-red-300'
 											: section === 'fixed'
 												? 'text-green-600 dark:text-green-300'
 												: section === 'changed'

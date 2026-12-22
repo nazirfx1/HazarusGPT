@@ -1979,7 +1979,7 @@
 			lastClickedIndex = null;
 			node.setPointerCapture(event.pointerId);
 			box = document.createElement('div');
-			box.className = 'pointer-events-none fixed z-50 border border-blue-500/70 bg-blue-500/10';
+			box.className = 'pointer-events-none fixed z-50 border border-accent/70 bg-accent/10';
 			box.setAttribute('aria-hidden', 'true');
 			document.body.appendChild(box);
 			update();
@@ -3270,7 +3270,7 @@
 						{/if}
 						<button
 							type="button"
-							class="flex h-7 items-center rounded-lg bg-base-900 px-2 text-xs text-base-0 hover:bg-base-1000 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-base-100 dark:text-base-900 dark:hover:bg-base-0"
+							class="flex h-7 items-center rounded-lg bg-accent px-2 text-xs text-white hover:bg-accent-strong disabled:cursor-not-allowed disabled:opacity-50 dark:bg-accent dark:text-white dark:hover:bg-accent-strong"
 							disabled={loading || !!error || !savedPathLoaded || !!selectedFile}
 							on:click={() => onSelectDirectory?.(currentPath)}
 							>{$i18n.t('Use this directory')}</button
@@ -3476,7 +3476,7 @@
 					disabled={asking || !fileAskInput.trim()}
 					aria-label={$i18n.t('Send')}
 					class="flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full transition-colors {fileAskInput.trim()
-						? 'bg-base-1000 text-base-0 hover:bg-base-900 dark:bg-base-0 dark:text-base-1000 dark:hover:bg-base-100'
+						? 'bg-accent text-white hover:bg-accent-strong dark:bg-accent dark:text-white dark:hover:bg-accent-strong'
 						: 'bg-base-200 text-base-0 dark:bg-base-700 dark:text-base-900'}"
 				>
 					{#if asking}<Spinner className="size-3.5" />{:else}<ArrowRight

@@ -389,8 +389,8 @@
 								class="text-xs w-6 h-6 flex items-center justify-center rounded-full
 								{isToday(day)
 									? ($settings?.highContrastMode ?? false)
-										? 'bg-blue-600 text-white'
-										: 'bg-blue-500 text-white'
+										? 'bg-accent-strong text-white'
+										: 'bg-accent text-white'
 									: 'text-base-500 dark:text-base-400'}"
 							>
 								{day.getDate()}
@@ -508,7 +508,7 @@
 								{/each}
 								{#if showNow}
 									<div
-										class="absolute end-2 -translate-y-1/2 text-[0.625rem] font-medium text-blue-500"
+										class="absolute end-2 -translate-y-1/2 text-[0.625rem] font-medium text-accent"
 										style="top: {(nowMinute / 60) * HOUR_REM}rem;"
 									>
 										{formatTime(now.getTime())}
@@ -598,8 +598,8 @@
 										<div
 											class="absolute inset-x-0 z-10 h-px pointer-events-none {day.toDateString() ===
 											now.toDateString()
-												? 'bg-blue-500'
-												: 'bg-blue-500/30'}"
+												? 'bg-accent'
+												: 'bg-accent/30'}"
 											style="top: {(nowMinute / 60) * HOUR_REM}rem;"
 										></div>
 									{/if}

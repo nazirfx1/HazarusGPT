@@ -91,7 +91,7 @@
 	$: canCreateNote = kinds.includes('note');
 	$: selectionClass = $settings?.highContrastMode
 		? 'bg-base-200 dark:bg-base-800'
-		: 'bg-base-1000/[0.035] dark:bg-base-0/[0.045]';
+		: 'bg-accent-soft';
 	const quietButton =
 		'focus-ring flex h-[1.6875rem] shrink-0 items-center justify-center gap-1 rounded-lg px-1.5 text-[0.6875rem] font-normal text-base-500 hover:bg-base-1000/[0.035] hover:text-base-700 dark:text-base-400 dark:hover:bg-base-0/[0.045] dark:hover:text-base-200';
 	$: if (show && typeof window !== 'undefined') {

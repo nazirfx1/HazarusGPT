@@ -125,8 +125,8 @@
 					{day.getMonth() !== miniMonth ? 'text-base-300 dark:text-base-600' : ''}
 					{isToday(day)
 					? ($settings?.highContrastMode ?? false)
-						? 'bg-blue-600 text-white'
-						: 'bg-blue-500 text-white'
+						? 'bg-accent-strong text-white'
+						: 'bg-accent text-white'
 					: isSelected(day)
 						? 'bg-base-100 dark:bg-base-800'
 						: 'hover:bg-base-50 dark:hover:bg-base-850'}"
