@@ -1,3 +1,4 @@
+import asyncio
 import re
 import uuid
 from contextlib import asynccontextmanager
@@ -142,8 +143,32 @@ def log_model_usage(
             ),
             extra=extra,
         )
+        _schedule_billing_usage(user, model_id, usage)
     except Exception as e:
         logger.error('Failed to log model usage: {}', e)
+
+
+def _schedule_billing_usage(user: UserModel, model_id: str, usage: Dict) -> None:
+    """Record a billing usage event for a completed model call (fire-and-forget)."""
+
+    async def _record() -> None:
+        try:
+            from open_webui.models.billing import Billing
+
+            await Billing.record_user_usage(
+                user.id,
+                'chat',
+                units=1,
+                model=model_id or None,
+                metadata={'tokens': usage} if usage else None,
+            )
+        except Exception as e:
+            logger.debug('Billing usage record failed: {}', e)
+
+    try:
+        asyncio.get_running_loop().create_task(_record())
+    except RuntimeError:
+        pass
 
 
 def redact_secrets(body: str) -> str:

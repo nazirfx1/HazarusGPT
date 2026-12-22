@@ -44,7 +44,7 @@
 		setTitleEditor: (snippet) => (titleEditor = snippet),
 		setRename: (handler) => (rename = handler),
 		setTitle: (title) => {
-			for (const brand of [$WEBUI_NAME, 'Open WebUI']) {
+			for (const brand of [$WEBUI_NAME, 'HazarusGPT']) {
 				for (const separator of [' / ', ' · ']) {
 					if (title.endsWith(separator + brand))
 						title = title.slice(0, -(separator + brand).length);
@@ -103,11 +103,15 @@
 		'/workspace/prompts/create': () => import('$lib/components/workspace/Prompts.svelte'),
 		'/workspace/prompts/:id': () => import('$lib/components/workspace/Prompts/EditPrompt.svelte'),
 		'/workspace/tools': () => import('$lib/components/workspace/Tools.svelte'),
+		'/workspace/mcp': () => import('$lib/components/workspace/McpHub.svelte'),
 		'/workspace/tools/create': () => import('$lib/components/workspace/Tools/CreateTool.svelte'),
 		'/workspace/tools/edit': () => import('$lib/components/workspace/Tools/EditTool.svelte'),
 		'/workspace/skills': () => import('$lib/components/workspace/Skills.svelte'),
 		'/workspace/skills/create': () => import('$lib/components/workspace/Skills/CreateSkill.svelte'),
 		'/workspace/skills/edit': () => import('$lib/components/workspace/Skills/EditSkill.svelte'),
+		'/workspace/agents': () => import('$lib/components/workspace/Agents.svelte'),
+		'/workspace/marketplace': () => import('$lib/components/workspace/Marketplace.svelte'),
+		'/workspace/billing': () => import('$lib/components/workspace/Billing.svelte'),
 		'/playground': () => import('$lib/components/playground/Chat.svelte'),
 		'/playground/completions': () => import('$lib/components/playground/Completions.svelte'),
 		'/playground/images': () => import('$lib/components/playground/Images.svelte')
@@ -162,7 +166,10 @@
 		(parts[1] !== 'playground' || $user?.role === 'admin') &&
 		(parts[1] !== 'workspace' ||
 			!parts[2] ||
-			(($user?.role === 'admin' || $user?.permissions?.workspace?.[parts[2]]) &&
+			['agents', 'marketplace', 'billing'].includes(parts[2]) ||
+			((parts[2] === 'mcp'
+				? $config?.features?.enable_tools
+				: $user?.role === 'admin' || $user?.permissions?.workspace?.[parts[2]]) &&
 				(parts[2] !== 'tools' || $config?.features?.enable_tools)));
 </script>
 

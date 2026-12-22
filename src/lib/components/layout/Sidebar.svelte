@@ -1024,7 +1024,7 @@
 	const MIN_WIDTH = 220;
 	const MAX_WIDTH = 480;
 	let viewportWidth = 320;
-	$: mobileWidth = Math.min(380, Math.max(0, viewportWidth - 40));
+	$: mobileWidth = Math.min(260, Math.max(0, viewportWidth - 48));
 
 	let isResizing = false;
 	let activePointerId: number | null = null;
@@ -1574,7 +1574,7 @@
 							<div
 								class="self-center relative flex size-[calc(30px*var(--app-text-scale,1))] items-center justify-center rounded-xl transition group-hover:bg-base-100 dark:group-hover:bg-base-900"
 							>
-								<!-- LICENSE covers this Open WebUI sidebar logo.
+								<!-- LICENSE covers this Hazarus sidebar logo.
 							Do not alter, remove, obscure, or replace it except as LICENSE permits:
 							https://docs.openwebui.com/license. -->
 								<img
@@ -1759,7 +1759,7 @@
 						aria-label={$i18n.t('New Chat')}
 						on:click={newChatHandler}
 					>
-						<!-- LICENSE covers this Open WebUI sidebar logo.
+						<!-- LICENSE covers this Hazarus sidebar logo.
 					Do not alter, remove, obscure, or replace it except as LICENSE permits:
 					https://docs.openwebui.com/license. -->
 						<img
@@ -1771,7 +1771,7 @@
 					</a>
 
 					<a href="/" class="flex min-w-0 flex-1 px-0.5" on:click={newChatHandler}>
-						<!-- LICENSE covers this Open WebUI sidebar name.
+						<!-- LICENSE covers this Hazarus sidebar name.
 					Do not alter, remove, obscure, or replace it except as LICENSE permits:
 					https://docs.openwebui.com/license. -->
 						<div

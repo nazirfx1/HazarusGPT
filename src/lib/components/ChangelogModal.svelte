@@ -95,7 +95,7 @@
 			class="flex shrink-0 items-start justify-between gap-4 px-4 pb-2.5 pt-3 dark:text-base-0 text-base-1000"
 		>
 			<div class="min-w-0">
-				<!-- LICENSE covers this Open WebUI release identifier.
+				<!-- LICENSE covers this Hazarus release identifier.
 				Do not alter, remove, obscure, or replace it except as LICENSE permits:
 				https://docs.openwebui.com/license. -->
 				<h2 class="text-sm font-medium m-0 truncate">
@@ -137,7 +137,7 @@
 									<div
 										class="mb-2 text-[0.6875rem] font-normal uppercase tracking-wide {section ===
 										'added'
-											? 'text-blue-600 dark:text-blue-300'
+											? 'text-accent-strong dark:text-brand-red-300'
 											: section === 'fixed'
 												? 'text-green-600 dark:text-green-300'
 												: section === 'changed'

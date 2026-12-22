@@ -418,7 +418,7 @@
 				{$i18n.t('Cancel')}
 			</button>
 			<button
-				class="flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-base-900 px-2.5 text-xs font-normal text-base-0 transition hover:bg-base-1000 disabled:opacity-60 dark:bg-base-100 dark:text-base-900 dark:hover:bg-base-0 disabled:cursor-not-allowed"
+				class="flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-accent px-2.5 text-xs font-normal text-white transition hover:bg-accent-strong disabled:opacity-60 dark:bg-accent dark:text-white dark:hover:bg-accent-strong disabled:cursor-not-allowed"
 				on:click={submitHandler}
 				type="button"
 				disabled={loading}
@@ -452,7 +452,7 @@
 	title={$i18n.t('Delete Calendar')}
 	message={caldav
 		? $i18n.t(
-				'This removes "{{name}}" from Open WebUI. The calendar and its events stay on the server.',
+				'This removes "{{name}}" from HazarusGPT. The calendar and its events stay on the server.',
 				{ name: calendar?.name ?? '' }
 			)
 		: $i18n.t(

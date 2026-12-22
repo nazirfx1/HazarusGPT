@@ -834,6 +834,69 @@ export const getUserDailyUsage = async (token: string): Promise<UserDailyUsage> 
 	return res.json();
 };
 
+export type DeletedUserTombstone = {
+	id: string;
+	email: string;
+	name: string | null;
+	oauth: Record<string, { sub?: string | number }> | null;
+	deleted_by: string | null;
+	created_at: number;
+};
+
+export const getDeletedUsers = async (token: string): Promise<DeletedUserTombstone[]> => {
+	let error = null;
+
+	const res = await fetch(`${WEBUI_API_BASE_URL}/users/deleted-users`, {
+		method: 'GET',
+		headers: {
+			'Content-Type': 'application/json',
+			...(token && { Authorization: `Bearer ${token}` })
+		}
+	})
+		.then(async (res) => {
+			if (!res.ok) throw await res.json();
+			return res.json();
+		})
+		.catch((err) => {
+			console.error(err);
+			error = err.detail;
+			return null;
+		});
+
+	if (error) {
+		throw error;
+	}
+
+	return res;
+};
+
+export const removeDeletedUserTombstone = async (token: string, recordId: string) => {
+	let error = null;
+
+	const res = await fetch(`${WEBUI_API_BASE_URL}/users/deleted-users/${recordId}`, {
+		method: 'DELETE',
+		headers: {
+			'Content-Type': 'application/json',
+			...(token && { Authorization: `Bearer ${token}` })
+		}
+	})
+		.then(async (res) => {
+			if (!res.ok) throw await res.json();
+			return res.json();
+		})
+		.catch((err) => {
+			console.error(err);
+			error = err.detail;
+			return null;
+		});
+
+	if (error) {
+		throw error;
+	}
+
+	return res;
+};
+
 export const revokeUserSessions = async (token: string, userId: string) => {
 	const response = await fetch(`${WEBUI_API_BASE_URL}/users/${userId}/sessions/revoke`, {
 		method: 'POST',
@@ -859,4 +922,79 @@ export const deleteUserAPIKeyById = async (token: string, userId: string) => {
 	const result = await response.json();
 	if (!response.ok) throw new Error(result.detail || 'Failed to delete API key');
 	return result;
+};
+
+export type UserDirectoryStats = {
+	total: number;
+	admins: number;
+	pending: number;
+	archived: number;
+	active_7d: number;
+	active_30d: number;
+};
+
+export const getUserStats = async (token: string): Promise<UserDirectoryStats> => {
+	let error = null;
+
+	const res = await fetch(`${WEBUI_API_BASE_URL}/users/stats`, {
+		method: 'GET',
+		headers: {
+			'Content-Type': 'application/json',
+			...(token && { Authorization: `Bearer ${token}` })
+		}
+	})
+		.then(async (res) => {
+			if (!res.ok) throw await res.json();
+			return res.json();
+		})
+		.catch((err) => {
+			console.error(err);
+			error = err.detail;
+			return null;
+		});
+
+	if (error) {
+		throw error;
+	}
+
+	return res;
+};
+
+export type UserBulkAction = 'archive' | 'restore' | 'delete' | 'set_role';
+
+export type BulkUserResult = {
+	id: string;
+	ok: boolean;
+	error: string | null;
+};
+
+export const bulkUserAction = async (
+	token: string,
+	body: { action: UserBulkAction; user_ids: string[]; role?: string }
+): Promise<{ results: BulkUserResult[] }> => {
+	let error = null;
+
+	const res = await fetch(`${WEBUI_API_BASE_URL}/users/bulk`, {
+		method: 'POST',
+		headers: {
+			'Content-Type': 'application/json',
+			...(token && { Authorization: `Bearer ${token}` })
+		},
+		body: JSON.stringify(body)
+	})
+		.then(async (res) => {
+			if (!res.ok) throw await res.json();
+			return res.json();
+		})
+		.catch((err) => {
+			console.error(err);
+			error = err.detail;
+			return null;
+		});
+
+	if (error) {
+		throw error;
+	}
+
+	return res;
 };

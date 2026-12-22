@@ -425,7 +425,7 @@
 {/snippet}
 
 {#if team}
-	<!-- LICENSE covers this Open WebUI browser-title identifier.
+	<!-- LICENSE covers this Hazarus browser-title identifier.
 		Do not alter, remove, obscure, or replace it except as LICENSE permits:
 		https://docs.openwebui.com/license. -->
 	<PageTitle title={team.name + ' / ' + $WEBUI_NAME} />
@@ -651,7 +651,7 @@
 								{#if visitor && !archived}
 									<button
 										type="button"
-										class="ms-auto flex h-7 shrink-0 items-center rounded-lg bg-base-900 px-2.5 text-xs text-base-0 transition hover:bg-base-1000 dark:bg-base-100 dark:text-base-900 dark:hover:bg-base-0"
+										class="ms-auto flex h-7 shrink-0 items-center rounded-lg bg-accent px-2.5 text-xs text-white transition hover:bg-accent-strong dark:bg-accent dark:text-white dark:hover:bg-accent-strong"
 										on:click={joinHandler}>{$i18n.t('Join')}</button
 									>
 								{/if}

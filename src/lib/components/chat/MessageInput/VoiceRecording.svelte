@@ -556,7 +556,7 @@
 			id={confirmButtonId}
 			type="button"
 			aria-label={$i18n.t('Confirm recording')}
-			class="shrink-0 rounded-full bg-base-1000 p-[0.3125rem] text-base-0 transition hover:bg-base-900 dark:bg-base-0 dark:text-base-1000 dark:hover:bg-base-100"
+			class="shrink-0 rounded-full bg-accent p-[0.3125rem] text-white transition hover:bg-accent-strong dark:bg-accent dark:text-white dark:hover:bg-accent-strong"
 			on:click={async () => {
 				await confirmRecording();
 			}}

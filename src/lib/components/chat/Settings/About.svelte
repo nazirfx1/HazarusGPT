@@ -94,7 +94,7 @@
 		<UserSettingSection title={$i18n.t('settings.personal.about.title')} first>
 			<UserSettingRow>
 				<div slot="label" class="flex flex-col gap-1 text-xs text-base-800 dark:text-base-200">
-					<!-- LICENSE covers this Open WebUI About identifier.
+					<!-- LICENSE covers this Hazarus About identifier.
 					Do not alter, remove, obscure, or replace it except as LICENSE permits:
 					https://docs.openwebui.com/license. -->
 					<div>
@@ -132,7 +132,7 @@
 							<a
 								class="hover:text-base-500"
 								href="https://github.com/open-webui/open-webui/blob/main/LICENSE"
-								target="_blank">Open WebUI License</a
+								target="_blank">HazarusGPT License</a
 							>
 						</span>
 					</div>
@@ -163,11 +163,11 @@
 			</UserSettingRow>
 
 			{#if $config?.license_metadata}
-				<!-- LICENSE covers this Open WebUI license attribution.
+				<!-- LICENSE covers this Hazarus license attribution.
 				Do not alter, remove, obscure, or replace it except as LICENSE permits:
 				https://docs.openwebui.com/license. -->
 				<div class="text-xs text-base-600 dark:text-base-400">
-					{#if !$WEBUI_NAME.includes('Open WebUI')}
+					{#if !$WEBUI_NAME.includes('HazarusGPT')}
 						<span>{$WEBUI_NAME}</span> -
 					{/if}
 					<span class="capitalize">{$config?.license_metadata?.type}</span>
@@ -212,7 +212,7 @@
 					class="mt-2 block w-fit text-[10px] hover:text-base-500"
 					href="https://github.com/open-webui/open-webui"
 					target="_blank"
-					>{$i18n.t('Full license texts ship with Open WebUI and alongside each package.')}</a
+					>{$i18n.t('Full license texts ship with HazarusGPT and alongside each package.')}</a
 				>
 			</details>
 
@@ -224,24 +224,24 @@
 			</div>
 
 			<div class="text-xs text-base-500 dark:text-base-400">
-				<!-- LICENSE covers this Open WebUI copyright attribution.
+				<!-- LICENSE covers this Hazarus copyright attribution.
 				Do not alter, remove, obscure, or replace it except as LICENSE permits:
 				https://docs.openwebui.com/license. -->
 				{$i18n.t('Copyright (c)')}
 				{new Date().getFullYear()}
-				<a href="https://openwebui.com" target="_blank" class="underline">Open WebUI Inc.</a>
+				<a href="https://openwebui.com" target="_blank" class="underline">HazarusGPT Inc.</a>
 				<a href="https://github.com/open-webui/open-webui/blob/main/LICENSE" target="_blank"
 					>{$i18n.t('All rights reserved.')}</a
 				>
 			</div>
 
-			<!-- LICENSE covers this Open WebUI logo.
+			<!-- LICENSE covers this Hazarus logo.
 			Do not alter, remove, obscure, or replace it except as LICENSE permits:
 			https://docs.openwebui.com/license. -->
 			<!-- svelte-ignore a11y_click_events_have_key_events a11y_no_noninteractive_element_interactions -->
 			<img
 				src="{WEBUI_BASE_URL}/static/splash.png"
-				alt="Open WebUI"
+				alt="HazarusGPT"
 				class="relative z-[2] mt-8 -ms-1 size-10 opacity-10 dark:invert {night ? 'glow' : ''}"
 				on:click={(e) => e.detail === 5 && launch()}
 			/>

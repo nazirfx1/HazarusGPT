@@ -53,7 +53,7 @@
 							<Hashtag className="size-3.5" />
 						{/if}
 						<span class="flex-1 text-start">{option.label}</span>
-						{#if state === option.value}<Check className="size-3.5 text-blue-500" />{/if}
+						{#if state === option.value}<Check className="size-3.5 text-accent" />{/if}
 					</button>
 				{/each}
 			</DropdownMenu>

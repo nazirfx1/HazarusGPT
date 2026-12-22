@@ -1,0 +1,75 @@
+# Hazarus AIE — production compose. Development/staging use docker-compose.yaml (+ .dev overlay).
+# Never expose postgres/redis internals publicly; only the app port is published.
+services:
+  open-webui:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    image: hazarus-aie:${HAZARUS_VERSION:-latest}
+    container_name: hazarus-aie
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    ports:
+      - '${HAZARUS_PORT:-3000}:8080'
+    environment:
+      - 'OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://ollama:11434}'
+      - 'DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}'
+      - 'REDIS_URL=redis://redis:6379'
+      - 'WEBUI_SECRET_KEY=${WEBUI_SECRET_KEY:?WEBUI_SECRET_KEY is required}'
+      - 'WEBUI_NAME=${WEBUI_NAME:-Hazarus}'
+      - 'ENABLE_SIGNUP=${ENABLE_SIGNUP:-False}'
+      - 'WEBUI_AUTH=${WEBUI_AUTH:-True}'
+    volumes:
+      - hazarus-data:/app/backend/data
+    healthcheck:
+      test: ['CMD-SHELL', 'python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen(\'http://localhost:8080/health\', timeout=5).status==200 else 1)"']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: hazarus-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-hazarus}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_DB:-hazarus}
+    volumes:
+      - hazarus-pgdata:/var/lib/postgresql/data
+    # No published port — internal only.
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-hazarus} -d ${POSTGRES_DB:-hazarus}']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: hazarus-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes:
+      - hazarus-redis:/data
+    # No published port — internal only.
+
+  # Optional local model serving; disable by removing the profile.
+  ollama:
+    profiles: ['models']
+    image: ollama/ollama:latest
+    container_name: hazarus-ollama
+    restart: unless-stopped
+    volumes:
+      - ollama:/root/.ollama
+    # No published port — reachable only inside the compose network.
+
+volumes:
+  hazarus-data: {}
+  hazarus-pgdata: {}
+  hazarus-redis: {}
+  ollama: {}

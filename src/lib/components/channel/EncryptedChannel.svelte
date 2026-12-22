@@ -114,7 +114,7 @@
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 </script>
 
-<PageTitle title={$i18n.t('Encrypted chat') + ' \u00b7 Open WebUI'} />
+<PageTitle title={$i18n.t('Encrypted chat') + ' \u00b7 HazarusGPT'} />
 <div
 	class="h-full max-h-full w-full min-w-0 flex flex-col {$showSidebar && !pageTab
 		? 'md:max-w-[calc(100%-var(--sidebar-width))]'
@@ -302,7 +302,7 @@
 							id="send-message-button"
 							aria-label={$i18n.t('Send message')}
 							class="{!(state.status !== 'active' || oversized || !draft.trim())
-								? 'bg-base-1000 text-base-0 hover:bg-base-900 dark:bg-base-0 dark:text-base-1000 dark:hover:bg-base-100 '
+								? 'bg-accent text-white hover:bg-accent-strong dark:bg-accent dark:text-white dark:hover:bg-accent-strong '
 								: 'text-base-0 bg-base-200 dark:text-base-900 dark:bg-base-700 disabled'} transition rounded-full size-7 flex items-center justify-center self-center"
 							type="submit"
 							disabled={state.status !== 'active' || oversized || !draft.trim()}

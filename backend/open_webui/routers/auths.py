@@ -37,6 +37,7 @@ from open_webui.env import (
     OAUTH_TOKEN_EXCHANGE_TRUSTED_CLIENT_IDS,
     WEBUI_AUTH,
     WEBUI_AUTH_SIGNOUT_REDIRECT_URL,
+    WEBUI_NAME,
     WEBUI_AUTH_TRUSTED_EMAIL_HEADER,
     WEBUI_AUTH_TRUSTED_GROUPS_HEADER,
     WEBUI_AUTH_TRUSTED_NAME_HEADER,
@@ -49,16 +50,22 @@ from open_webui.models.auths import (
     AddUserResponse,
     ApiKey,
     Auths,
+    ForgotPasswordForm,
     LdapForm,
+    ResetPasswordForm,
     SessionUserInfoResponse,
     SigninForm,
     SigninResult,
     SignupForm,
     UpdatePasswordForm,
+    VerificationRequiredResponse,
 )
 from open_webui.models.config import Config
+from open_webui.models.deleted_users import DeletedUsers
+from open_webui.models.email_verification import VERIFICATION_TOKEN_TTL_SECONDS, EmailVerificationTokens
 from open_webui.models.groups import Groups
 from open_webui.models.oauth_sessions import OAuthSessions
+from open_webui.models.password_reset import PasswordResetTokens
 from open_webui.models.users import (
     UpdateProfileForm,
     UserModel,
@@ -83,9 +90,19 @@ from open_webui.utils.auth import (
     validate_password,
     verify_password,
 )
+from open_webui.utils.email_notifications import (
+    schedule_account_approved,
+    schedule_email_verification,
+    schedule_new_signin,
+    schedule_password_changed,
+    schedule_pending_approval,
+    schedule_welcome,
+)
 from open_webui.utils.groups import apply_default_group_assignment
 from open_webui.utils.json_codec import JSONCodec
+from open_webui.utils.mailer import dev_reset_url_allowed, send_password_reset_email
 from open_webui.utils.mfa import MFA_CONFIG_KEYS, MfaConfigForm, get_mfa_config, limit_account, update_mfa_config
+from open_webui.utils.turnstile import turnstile_enabled, verify_turnstile_token
 from open_webui.utils.misc import validate_email_format
 from open_webui.utils.rate_limit import RateLimiter
 from open_webui.utils.sessions import (
@@ -220,6 +237,7 @@ async def get_session_user(
     response.headers['Cache-Control'] = 'no-store'
     expires_at = request.state.claims.get('exp')
     user_permissions = await get_permissions(user.id, await Config.get('user.permissions'), db=db)
+    first_user = await Users.get_first_user(db=db)
 
     response_data = {
         'expires_at': expires_at,
@@ -236,6 +254,7 @@ async def get_session_user(
         'status_message': user.status_message,
         'status_expires_at': user.status_expires_at,
         'permissions': user_permissions,
+        'is_primary_admin': bool(first_user and user.id == first_user.id),
     }
 
     return response_data
@@ -348,6 +367,7 @@ async def update_password(
                     subject_id=user.id,
                     subject_type='user',
                 )
+                schedule_password_changed(session_user)
             return success
         else:
             raise HTTPException(400, detail=ERROR_MESSAGES.INCORRECT_PASSWORD)
@@ -654,6 +674,11 @@ async def authenticate_ldap(request, form_data, db, *, expected_user_id=None):
                         data={'role': user.role},
                     )
 
+                    # The directory vouches for the email address.
+                    verified = await Users.update_user_by_id(user.id, {'email_verified': True}, db=db)
+                    if verified:
+                        user = verified
+
                 except HTTPException:
                     raise
                 except Exception as err:
@@ -818,6 +843,7 @@ async def signin(
                     name,
                     db=db,
                     source='trusted_header',
+                    email_verified=True,
                 )
             except IntegrityError:
                 if not await Users.get_user_by_email(email.lower(), db=db):
@@ -875,6 +901,7 @@ async def signin(
                 'User',
                 db=db,
                 source='system',
+                email_verified=True,
             )
 
             authenticated = await Auths.authenticate_user(
@@ -884,6 +911,14 @@ async def signin(
             )
             user, auth = authenticated if authenticated else (None, None)
     else:
+        if turnstile_enabled():
+            remote_ip = request.client.host if request.client else None
+            if not await verify_turnstile_token(form_data.turnstile_token, remote_ip):
+                raise HTTPException(
+                    status.HTTP_400_BAD_REQUEST,
+                    detail='CAPTCHA verification failed. Please try again.',
+                )
+
         # Repeated wrong passwords from elsewhere must not lock out browsers that already signed in
         device_claims = decode_token(request.cookies.get('device_cookie', '')) or {}
         device_auth = (
@@ -916,12 +951,58 @@ async def signin(
         user, auth = authenticated if authenticated else (None, None)
 
     if user:
+        if not user.email_verified:
+            return await _handle_unverified_signin(user, db)
         return await create_signin_response(request, user, db, response, source=auth_source, auth=auth)
     else:
         raise HTTPException(400, detail=ERROR_MESSAGES.INVALID_CRED)
 
 
 # Sign Up
+
+
+async def _send_verification_email(user: UserModel, db: AsyncSession) -> None:
+    """Send (or resend) the email-verification link for an account."""
+    token = await EmailVerificationTokens.create(user.id, db=db)
+    base_url = ((await Config.get('webui.url')) or '').rstrip('/')
+    if base_url:
+        schedule_email_verification(user, f'{base_url}/auth?verify_token={token}')
+
+
+async def _send_signup_emails(user: UserModel, db: AsyncSession) -> None:
+    """Signup emails: verification link for unverified accounts, welcome otherwise.
+
+    Trusted provisioning paths (trusted-header, initial admin) pass
+    email_verified=True and are welcomed immediately — they have no
+    verification step. Public signups get only the verification email;
+    the welcome/pending notice is sent when they verify (see verify_email).
+    """
+    if user.email_verified:
+        if user.role == 'pending':
+            schedule_pending_approval(user)
+        else:
+            schedule_welcome(user)
+        return
+
+    await _send_verification_email(user, db)
+
+
+async def _handle_unverified_signin(user: UserModel, db: AsyncSession):
+    """Gate dashboard access on email verification.
+
+    Within the 24h window: resend the verification link and ask the client
+    to show the verify-email state. Past the window: delete the account
+    permanently so the identity must sign up again.
+    """
+    created_at = int(getattr(user, 'created_at', 0) or 0)
+    if time.time() - created_at > VERIFICATION_TOKEN_TTL_SECONDS:
+        await Auths.delete_auth_by_id(user.id, db=db)
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN,
+            detail='This account was not verified within 24 hours and has been removed. Please sign up again.',
+        )
+    await _send_verification_email(user, db)
+    return VerificationRequiredResponse()
 
 
 async def signup_handler(
@@ -933,6 +1014,7 @@ async def signup_handler(
     *,
     db: AsyncSession,
     source: str = 'api',
+    email_verified: bool = False,
 ) -> UserModel:
     """
     Core user-creation logic shared by the signup endpoint and
@@ -970,6 +1052,11 @@ async def signup_handler(
         db=db,
     )
 
+    if email_verified:
+        verified = await Users.update_user_by_id(user.id, {'email_verified': True}, db=db)
+        if verified:
+            user = verified
+
     await publish_event(
         request,
         EVENTS.USER_CREATED,
@@ -978,6 +1065,8 @@ async def signup_handler(
         source=source,
         data={'role': user.role},
     )
+
+    await _send_signup_emails(user, db)
 
     return user
 
@@ -989,6 +1078,21 @@ async def signup(
     form_data: SignupForm,
     db: AsyncSession = Depends(get_async_session),
 ):
+    if turnstile_enabled():
+        remote_ip = request.client.host if request.client else None
+        if not await verify_turnstile_token(form_data.turnstile_token, remote_ip):
+            raise HTTPException(
+                status.HTTP_400_BAD_REQUEST,
+                detail='CAPTCHA verification failed. Please try again.',
+            )
+
+    # Hard-deleted identities cannot re-register with the same email.
+    if await DeletedUsers.is_blocked(email=form_data.email.lower(), db=db):
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN,
+            detail=ERROR_MESSAGES.ACCESS_PROHIBITED,
+        )
+
     has_users = await Users.has_users(db=db)
 
     if WEBUI_AUTH:
@@ -1030,12 +1134,148 @@ async def signup(
             subject_type='user',
             data={'email': user.email},
         )
-        return await create_signin_response(request, user, db, response, source='password')
+        # No session is issued: the user must verify their email first.
+        return VerificationRequiredResponse()
     except HTTPException:
         raise
     except Exception as err:
         log.error(f'Signup error: {str(err)}')
         raise HTTPException(500, detail='An internal error occurred during signup.')
+
+
+# Password reset (forgot password)
+
+
+@router.post('/forgot-password', dependencies=[Depends(require_login_method)])
+async def forgot_password(
+    request: Request,
+    form_data: ForgotPasswordForm,
+    db: AsyncSession = Depends(get_async_session),
+):
+    """Request a password reset link. Always returns success to avoid
+    revealing whether an account exists (user enumeration)."""
+    if WEBUI_AUTH_TRUSTED_EMAIL_HEADER:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, detail=ERROR_MESSAGES.ACTION_PROHIBITED)
+    if not ENABLE_PASSWORD_AUTH:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, detail=ERROR_MESSAGES.ACTION_PROHIBITED)
+
+    email = form_data.email.lower()
+    if await signin_rate_limiter.is_limited(request.app.state.redis, 'forgot:' + email):
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=ERROR_MESSAGES.RATE_LIMIT_EXCEEDED,
+        )
+
+    user = await Users.get_user_by_email(email, db=db)
+    # Only users with a local password credential can reset via email.
+    auth = await Auths.get_auth_by_id(user.id, db=db) if user else None
+    if user and auth:
+        token = await PasswordResetTokens.create(user.id, db=db)
+        base_url = (await Config.get('webui.url')) or str(request.base_url).rstrip('/')
+        reset_url = f'{base_url}/auth?reset_token={token}'
+        sent = await send_password_reset_email(user.email, reset_url, WEBUI_NAME)
+        log.info('Password reset requested for user %s (email sent: %s)', user.id, sent)
+
+        if dev_reset_url_allowed():
+            # No SMTP configured in a non-production environment: hand the
+            # link back so the flow is testable end-to-end locally.
+            return {'status': True, 'dev_reset_url': reset_url}
+
+    return {'status': True}
+
+
+@router.post('/reset-password', dependencies=[Depends(require_login_method)])
+async def reset_password(
+    request: Request,
+    form_data: ResetPasswordForm,
+    db: AsyncSession = Depends(get_async_session),
+):
+    """Consume a reset token and set a new password."""
+    if WEBUI_AUTH_TRUSTED_EMAIL_HEADER:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, detail=ERROR_MESSAGES.ACTION_PROHIBITED)
+    if not ENABLE_PASSWORD_AUTH:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, detail=ERROR_MESSAGES.ACTION_PROHIBITED)
+
+    client_host = request.client.host if request.client else 'unknown'
+    if await signin_rate_limiter.is_limited(request.app.state.redis, 'reset:' + client_host):
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=ERROR_MESSAGES.RATE_LIMIT_EXCEEDED,
+        )
+
+    try:
+        validate_password(form_data.new_password)
+    except Exception as e:
+        raise HTTPException(400, detail=str(e))
+
+    token_row = await PasswordResetTokens.get_valid(form_data.token, db=db)
+    if not token_row:
+        raise HTTPException(
+            400, 'This password reset link is invalid or has expired. Please request a new one.'
+        )
+
+    hashed = await get_password_hash(form_data.new_password)
+    try:
+        success = await Auths.update_user_password_by_id(token_row.user_id, hashed, db=db)
+    except ValueError:
+        raise HTTPException(409, 'Authentication changed. Please try again.') from None
+    if not success:
+        raise HTTPException(400, detail=ERROR_MESSAGES.INVALID_TOKEN)
+
+    await PasswordResetTokens.consume(token_row.id, db=db)
+
+    from open_webui.socket.main import disconnect_user_sessions
+
+    await disconnect_user_sessions(token_row.user_id)
+    await publish_event(
+        request,
+        EVENTS.AUTH_PASSWORD_CHANGED,
+        subject_id=token_row.user_id,
+        subject_type='user',
+    )
+    changed_user = await Users.get_user_by_id(token_row.user_id, db=db)
+    if changed_user:
+        schedule_password_changed(changed_user)
+    return {'status': True}
+
+
+@router.post('/verify-email')
+async def verify_email(
+    request: Request,
+    token: str,
+    db: AsyncSession = Depends(get_async_session),
+):
+    """Consume an email-verification token and mark the user's email verified."""
+    token_row = await EmailVerificationTokens.get_by_token(token, db=db)
+    if token_row is None:
+        raise HTTPException(400, 'This verification link is invalid.')
+    if token_row.used_at is not None:
+        raise HTTPException(400, 'This verification link has already been used.')
+
+    user = await Users.get_user_by_id(token_row.user_id, db=db)
+    now = int(time.time())
+
+    # The verification window is 24h from signup — enforced on the account,
+    # not just the token, so resends cannot extend it.
+    if user and not user.email_verified:
+        created_at = int(getattr(user, 'created_at', 0) or 0)
+        if now - created_at > VERIFICATION_TOKEN_TTL_SECONDS or token_row.expires_at < now:
+            await Auths.delete_auth_by_id(user.id, db=db)
+            raise HTTPException(
+                400,
+                'This verification link has expired and the account was removed. Please sign up again.',
+            )
+
+    if not await EmailVerificationTokens.consume(token_row.id, db=db):
+        raise HTTPException(400, 'This verification link has already been used.')
+    if user:
+        await Users.update_user_by_id(user.id, {'email_verified': True}, db=db)
+        # Verification unlocks the account — now send the welcome notice.
+        if user.role == 'pending':
+            schedule_pending_approval(user)
+        else:
+            schedule_welcome(user)
+    return {'status': True}
 
 
 @router.post('/signout')
@@ -1223,6 +1463,8 @@ async def add_user(
         )
 
         if user:
+            # Admin-created accounts are vouched for by the administrator.
+            await Users.update_user_by_id(user.id, {'email_verified': True}, db=db)
             await apply_default_group_assignment(
                 await Config.get('ui.default_group_id'),
                 user.id,

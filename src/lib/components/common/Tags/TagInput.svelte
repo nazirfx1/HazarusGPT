@@ -35,11 +35,11 @@
 	<!-- hidden when disabled -->
 {:else if showInput}
 	<div class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-base-200/80 dark:bg-base-700">
-		<span class="text-base-500 dark:text-blue-400">+</span>
+		<span class="text-base-500 dark:text-base-300">+</span>
 		<input
 			bind:this={inputElement}
 			bind:value={tagName}
-			class="w-20 text-sm bg-transparent outline-hidden text-base-700 dark:text-blue-400 placeholder:text-base-400 dark:placeholder:text-blue-400/50"
+			class="w-20 text-sm bg-transparent outline-hidden text-base-700 dark:text-base-300 placeholder:text-base-400 dark:placeholder:text-base-400/50"
 			placeholder={$i18n.t('Add tag')}
 			aria-label={$i18n.t('Add a tag')}
 			list="tagOptions"

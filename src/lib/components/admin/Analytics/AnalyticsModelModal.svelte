@@ -202,7 +202,7 @@
 			<div class="flex gap-4">
 				<button
 					class="py-2 text-sm font-normal border-b-2 transition-colors {selectedTab === 'overview'
-						? 'border-base-1000 dark:border-base-0 text-base-900 dark:text-base-0'
+						? 'border-accent text-accent-strong dark:text-brand-red-400'
 						: 'border-transparent text-base-500 hover:text-base-700 dark:hover:text-base-300'}"
 					on:click={() => selectTab('overview')}
 				>
@@ -211,7 +211,7 @@
 				{#if $config?.features?.enable_admin_chat_access}
 					<button
 						class="py-2 text-sm font-normal border-b-2 transition-colors {selectedTab === 'chats'
-							? 'border-base-1000 dark:border-base-0 text-base-900 dark:text-base-0'
+							? 'border-accent text-accent-strong dark:text-brand-red-400'
 							: 'border-transparent text-base-500 hover:text-base-700 dark:hover:text-base-300'}"
 						on:click={() => selectTab('chats')}
 					>
@@ -291,7 +291,7 @@
 
 			<div class="flex justify-end pt-4">
 				<button
-					class="flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-base-900 px-2.5 text-xs font-normal text-base-0 transition hover:bg-base-1000 disabled:opacity-60 dark:bg-base-100 dark:text-base-900 dark:hover:bg-base-0"
+					class="flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-accent px-2.5 text-xs font-normal text-white transition hover:bg-accent-strong disabled:opacity-60 dark:bg-accent dark:text-white dark:hover:bg-accent-strong"
 					type="button"
 					on:click={close}
 				>

@@ -1,134 +1,242 @@
-<h2>Open WebUI</h2>
+<div align="center">
 
-<p>Open WebUI is <a href="https://docs.openwebui.com/"><strong>a home for AI</strong></a>: an extensible, easy-to-use, self-hosted platform built to run entirely offline. Connect local models through Ollama, use OpenAI-compatible APIs for local and cloud models, or add agents through <a href="https://docs.openwebui.com/features/open-terminal/agents">Agent Client Protocol (ACP)</a>.</p>
+<a href="https://github.com/nazirfx1/HazarusGPT">
+  <img src="assets/hazarus-banner.png" alt="HazarusGPT — AI Workspace" width="100%" />
+</a>
 
-[English](README.md) |
-[简体中文](README.zh.md) |
-[繁體中文](README.zht.md) |
-[한국어](README.ko.md) |
-[Deutsch](README.de.md) |
-[Español](README.es.md) |
-[Français](README.fr.md) |
-[Italiano](README.it.md) |
-[Dansk](README.da.md) |
-[日本語](README.ja.md) |
-[Polski](README.pl.md) |
-[Русский](README.ru.md) |
-[Bosanski](README.bs.md) |
-[العربية](README.ar.md) |
-[Norsk](README.no.md) |
-[Português (Brasil)](README.br.md) |
-[ไทย](README.th.md) |
-[Türkçe](README.tr.md) |
-[Українська](README.uk.md) |
-[বাংলা](README.bn.md) |
-[Ελληνικά](README.gr.md) |
-[Tiếng Việt](README.vi.md)
+<br/>
 
-[![Open WebUI Demo](https://cdn.openwebui.com/open-webui-demo.gif)](https://docs.openwebui.com/)
+# HAZARUSGPT
 
-![GitHub stars](https://img.shields.io/github/stars/open-webui/open-webui?style=social)
-![GitHub forks](https://img.shields.io/github/forks/open-webui/open-webui?style=social)
-![GitHub watchers](https://img.shields.io/github/watchers/open-webui/open-webui?style=social)
-![GitHub repo size](https://img.shields.io/github/repo-size/open-webui/open-webui)
-![GitHub language count](https://img.shields.io/github/languages/count/open-webui/open-webui)
-![GitHub top language](https://img.shields.io/github/languages/top/open-webui/open-webui)
-![GitHub last commit](https://img.shields.io/github/last-commit/open-webui/open-webui?color=red)
-[![Discord](https://img.shields.io/badge/Discord-Open_WebUI-blue?logo=discord&logoColor=white)](https://discord.gg/5rJgQTnV4s)
-[![](https://img.shields.io/static/v1?label=Sponsor&message=Support&logo=GitHub&color=%23fe8e86)](https://github.com/sponsors/open-webui)
+**Your AI workspace, under your control.**
 
-[Explore Open WebUI →](https://docs.openwebui.com/)
+Agents, knowledge bases, and automation in one self-hosted environment — with organizations, billing, and access controls built in.
 
-### Installation
+[![License](https://img.shields.io/badge/license-Open_WebUI_%2B_Hazarus-dc2626)](./LICENSE)
+![Version](https://img.shields.io/badge/version-v0.14.3-dc2626)
+![Backend](https://img.shields.io/badge/backend-FastAPI-009688)
+![Frontend](https://img.shields.io/badge/frontend-SvelteKit-ff3e00)
+![Self-hosted](https://img.shields.io/badge/self--hosted-yes-dc2626)
 
-#### Python
+</div>
 
-```bash
-# With uv installed (macOS/Linux)
-DATA_DIR=~/.open-webui uvx --python 3.12 open-webui@latest serve
+---
 
-# Or install and run with pip (Python 3.12)
-pip install open-webui
-open-webui serve
+## What is HazarusGPT?
+
+HazarusGPT is a self-hosted AI workspace built on [Open WebUI](https://github.com/open-webui/open-webui). It brings chat, agents, knowledge, and automation together in a single deployment you control — **no data leaves your infrastructure**.
+
+Connect local models through Ollama, use OpenAI-compatible APIs for local and cloud models, or add agents through **Agent Client Protocol (ACP)**.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph Clients
+        U["👤 Users<br/>Web · Mobile · API"]
+    end
+
+    subgraph HazarusGPT["HazarusGPT — self-hosted"]
+        FE["SvelteKit<br/>SPA + SSR"]
+        BE["FastAPI<br/>REST + Socket.IO"]
+        DB[("SQLite / PostgreSQL")]
+        RD[("Redis<br/>(optional)")]
+    end
+
+    subgraph Intelligence
+        OL["🦙 Ollama<br/>local models"]
+        API["☁️ OpenAI-compatible APIs<br/>cloud & local endpoints"]
+        AG["🤖 Agents<br/>ACP · MCP tools"]
+    end
+
+    subgraph Services
+        SMTP["✉️ SMTP relay<br/>Resend · SES · Stalwart"]
+        OAUTH["🔐 OAuth<br/>GitHub · Google"]
+    end
+
+    U --> FE --> BE
+    BE --> DB
+    BE --> RD
+    BE --> OL & API & AG
+    BE --> SMTP & OAUTH
 ```
 
-Then open [http://localhost:8080](http://localhost:8080).
+## The Agent Loop
 
-#### Docker
+Agents in HazarusGPT aren't just prompts — they run a bounded execution loop with tools, memory, and budgets:
+
+```
+┌─────────┐   plan    ┌──────────┐   act     ┌─────────┐
+│  GOAL   │ ────────► │  THINK   │ ────────► │  TOOL   │
+│ prompt  │           │ (LLM)    │           │  call   │
+└─────────┘           └──────────┘           └────┬────┘
+     ▲                                          │
+     │         ┌──────────┐   observe          │
+     └─────────┤  VERIFY  │ ◄───────────────────┘
+               │ result?  │
+               └────┬─────┘
+                    │ max_steps / max_cost reached?
+                    ▼
+               ┌─────────┐
+               │  DONE   │ → report + artifacts
+               └─────────┘
+```
+
+## Features
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### Agents & Automation
+- **Agents** — build and publish reusable AI agents with custom tools
+- **Automations** — schedule recurring prompts and agent runs
+- **MCP Hub** — connect Model Context Protocol servers as tools
+- **Agent marketplace** — discover and install community agents
+
+</td>
+<td width="50%" valign="top">
+
+### Collaboration
+- **Teams & Channels** — organized group workspaces with mentions
+- **Knowledge Bases** — RAG over your documents, synced incrementally
+- **Notes & Files** — collaborative artifacts alongside chat
+- **Calendar** — schedule and coordinate with your team
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### Platform & Admin
+- **RBAC** — granular roles: `pending` → `user` → `admin`
+- **OAuth** — GitHub and Google sign-in with profile import
+- **Billing & Quotas** — usage tracking, plans, and credit controls
+- **Audit logs** — track sensitive actions across the workspace
+
+</td>
+<td width="50%" valign="top">
+
+### Experience
+- **ChatGPT-style auth** — two-step sign-in, password reset, email verification
+- **Branded transactional email** — 8 templated emails via SMTP (Resend, SES, self-hosted…)
+- **Dark mode & responsive** — polished UI on every screen size
+- **Multimodal** — images, files, voice, and web search in chat
+
+</td>
+</tr>
+</table>
+
+## Request Lifecycle
+
+How a single chat message flows through the system:
+
+```mermaid
+sequenceDiagram
+    actor U as User
+    participant FE as SvelteKit
+    participant API as FastAPI
+    participant DB as Database
+    participant M as Model Provider
+
+    U->>FE: Send message
+    FE->>API: POST /api/v1/chats/:id/messages
+    API->>DB: Load chat + history + files
+    API->>API: AuthZ + quota + guardrails
+    API->>M: Forward to Ollama / API / Agent
+    M-->>API: Stream tokens
+    API-->>FE: Socket.IO stream
+    FE-->>U: Render response
+    API->>DB: Persist message + usage
+```
+
+## Quick Start
+
+### Docker (recommended)
 
 ```bash
-docker run -d -p 3000:8080 --add-host=host.docker.internal:host-gateway -v open-webui:/app/backend/data --name open-webui --restart always ghcr.io/open-webui/open-webui:main
+git clone https://github.com/nazirfx1/HazarusGPT.git
+cd HazarusGPT
+
+docker build -f Dockerfile -t hazarus .
+
+docker run -d -p 3000:8080 \
+  -v hazarus-data:/app/backend/data \
+  --name hazarus --restart always \
+  hazarus
 ```
 
 Then open [http://localhost:3000](http://localhost:3000).
 
-| Image tag | Includes                                                                                 |
-| --------- | ---------------------------------------------------------------------------------------- |
-| `:main`   | Standard image with local AI dependencies                                                |
-| `:slim`   | Lightweight image using external services for embeddings, document extraction, and voice |
-| `:cuda`   | Open WebUI with CUDA acceleration                                                        |
-| `:ollama` | Open WebUI bundled with Ollama                                                           |
-| `:dev`    | Latest development build                                                                 |
+> **Slim backend (API-only dev):** `Dockerfile.backend-test` builds a lightweight image without local-model dependencies — see `AGENTS.md` and `docs/DEPLOYMENT_GUIDE.md`.
 
-Add these options to `docker run` before the image name as needed:
+### Connect Ollama (local models)
 
-| Option                                               | Purpose                                                                                  |
-| ---------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `-e OLLAMA_BASE_URL=http://your-ollama-server:11434` | Connect to Ollama on another server                                                      |
-| `-e OPENAI_API_KEY=your_secret_key`                  | Set your OpenAI API key                                                                  |
-| `-e HF_HUB_OFFLINE=1`                                | Disable Hugging Face model downloads for offline use                                     |
-| `--gpus all`                                         | Enable Nvidia GPU access for `:cuda` or `:ollama`; requires the Nvidia Container Toolkit |
+```bash
+# On the Ollama host
+ollama pull llama3.1
 
-See the [Docker installation guide](https://docs.openwebui.com/getting-started/quick-start/) for setup instructions and configuration options.
+# In HazarusGPT: Admin → Settings → Connections → Ollama
+# URL: http://host.docker.internal:11434  (or your LAN IP)
+```
 
-#### Desktop App
+## Environment highlights
 
-[Download the native desktop app](https://github.com/open-webui/desktop) for macOS, Windows, and Linux.
+| Variable | Purpose |
+|---|---|
+| `WEBUI_URL` | Public URL — used in email links & OAuth callbacks |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASSWORD` / `SMTP_FROM` | Transactional email (Resend, SES, Mailgun…) |
+| `ENABLE_SIGNUP` | Allow public registration |
+| `DEFAULT_USER_ROLE` / `ui.default_user_role` | Role for new accounts (`pending`, `user`, `admin`) |
+| `ENABLE_OAUTH_PERSISTENT_CONFIG` | Manage OAuth providers from Admin → Settings |
+| `WEBUI_SECRET_KEY` | **Set a strong secret in production** |
 
-[Read the docs →](https://docs.openwebui.com/getting-started/)
+## OAuth setup
 
-### Ecosystem
+HazarusGPT supports GitHub and Google sign-in out of the box.
 
-- [Open Terminal](https://github.com/open-webui/open-terminal) / [Terminals (Enterprise)](https://github.com/open-webui/terminals): The action layer that turns Open WebUI into a full agent harness, with enterprise orchestration for per-user workspaces.
-- [Knowledge Base Sync (oikb)](https://github.com/open-webui/oikb): Mirror folders, repos, buckets, and wikis into Open WebUI Knowledge Bases with incremental sync.
-- [Open WebUI Computer](https://github.com/open-webui/computer): Your computer in any browser: files, editor, terminal, git, and optional AI agents, running on your real machine.
+1. Create an OAuth app at the provider (callback: `{WEBUI_URL}/oauth/github/callback` or `/oauth/google/callback`)
+2. Set credentials via env vars or **Admin → Settings → OAuth**
+3. New users get the configured default role — `pending` accounts require admin approval
 
-See the [ecosystem documentation](https://docs.openwebui.com/ecosystem/) for details.
+## Email
 
-### Troubleshooting and Updates
+All transactional email is templated and branded — password reset, welcome, pending approval, account approved, password changed, new sign-in alerts, and email verification.
 
-See the [troubleshooting guide](https://docs.openwebui.com/troubleshooting/) for connection issues and the [updating guide](https://docs.openwebui.com/getting-started/updating) to update your installation.
+Point `SMTP_*` at any relay (Resend, Amazon SES, Brevo, or a self-hosted MTA like Stalwart) — no code changes needed.
 
-### Documentation
+## Tech Stack
 
-See the [docs](https://docs.openwebui.com/) for configuration and usage, and the [roadmap](https://docs.openwebui.com/roadmap/) for planned work.
+| Layer | Technology |
+|---|---|
+| Frontend | SvelteKit · Svelte · TypeScript · Tailwind · Vite |
+| Backend | FastAPI · SQLAlchemy (async) · Alembic · SQLite/PostgreSQL |
+| Realtime | Socket.IO · Redis (optional) |
+| Auth | JWT sessions · OAuth2/OIDC · LDAP · MFA (TOTP) |
+| AI | Ollama · OpenAI-compatible APIs · ACP agents · MCP tools |
 
-For Docker Compose, Kubernetes, and other setups, see the [installation docs](https://docs.openwebui.com/getting-started/).
+## Documentation
 
-### Support
+- `docs/DEPLOYMENT_GUIDE.md` — deployment & configuration
+- `AGENTS.md` — engineering standards for contributors
+- Upstream docs: [docs.openwebui.com](https://docs.openwebui.com/)
 
-[Open an issue](https://github.com/open-webui/open-webui/issues) or [start a discussion](https://github.com/open-webui/open-webui/discussions).
+## Contributing
 
-Find us on [Reddit](https://www.reddit.com/r/OpenWebUI/), [X](https://x.com/OpenWebUI), and [Discord](https://discord.gg/5rJgQTnV4s).
+Issues and pull requests are welcome. Please read `AGENTS.md` for the engineering workflow (skills-first development, verification requirements, and branch conventions — work happens on feature branches, never directly on `main`).
 
-### Security
+## License
 
-Report vulnerabilities privately through [GitHub security advisories](https://github.com/open-webui/open-webui/security). Security reports are accepted only through GitHub.
+HazarusGPT includes code under the **Open WebUI License**, which requires preserving the Open WebUI branding and attribution, and prior contributions under their original licenses. See [LICENSE](./LICENSE) and [LICENSE_HISTORY](./LICENSE_HISTORY) for terms and history.
 
-### Star History
+HazarusGPT is built and maintained by [Softlink Solutions](https://github.com/nazirfx1).
 
-<a href="https://star-history.com/#open-webui/open-webui&Date">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=open-webui/open-webui&type=Date&theme=dark" />
-    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=open-webui/open-webui&type=Date" />
-    <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=open-webui/open-webui&type=Date" />
-  </picture>
-</a>
+---
 
-#### License
+<div align="center">
 
-Includes code under the Open WebUI License, which requires preserving the Open WebUI branding, and prior contributions under their original licenses. See [LICENSE](./LICENSE) and [LICENSE_HISTORY](./LICENSE_HISTORY) for terms and history.
+**HAZARUSGPT** — agents, knowledge, automation. *Your infrastructure, your models, your rules.*
 
-[Enterprise](https://docs.openwebui.com/enterprise) · [Careers](https://careers.openwebui.com/) · [Sponsor](https://github.com/sponsors/open-webui)
+<sub>Built on <a href="https://github.com/open-webui/open-webui">Open WebUI</a> · Powered by <a href="https://svelte.dev">SvelteKit</a> &amp; <a href="https://fastapi.tiangolo.com">FastAPI</a></sub>
 
-Created by [Timothy Jaeryang Baek](https://github.com/tjbck).
+</div>

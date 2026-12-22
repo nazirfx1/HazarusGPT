@@ -606,6 +606,10 @@ type Config = {
 		auth_logo_position?: 'center' | 'top-right';
 		login_footer?: string;
 	};
+	legal_links?: {
+		terms_url?: string;
+		privacy_url?: string;
+	};
 	audio?: {
 		realtime?: { enabled: boolean; model: string; voice: string };
 		stt: { engine: string };
@@ -684,6 +688,9 @@ type Config = {
 		folder_max_file_count?: number;
 		websocket_heartbeat_interval?: number | null;
 		browser_session_idle_timeout?: number;
+		enable_password_validation?: boolean;
+		password_validation_hint?: string | null;
+		password_validation_pattern?: string | null;
 	};
 	oauth: {
 		providers: {
@@ -717,4 +724,5 @@ export type SessionUser = {
 	bio?: string | null;
 	gender?: string | null;
 	date_of_birth?: string | null;
+	is_primary_admin?: boolean;
 };

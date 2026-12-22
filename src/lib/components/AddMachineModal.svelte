@@ -44,7 +44,7 @@
 	export let connection: any = null;
 	export let onSubmit: Function = () => {};
 	export let onDelete: () => void = () => {};
-	// Offer the Local type (experimental): Open WebUI runs Open Terminal on its own server.
+	// Offer the Local type (experimental): Hazarus runs Open Terminal on its own server.
 	export let allowLocal = true;
 	/** Type to start on when adding; Local applies only once it is known to be available. */
 	export let initialTarget: 'url' | 'local' = 'url';
@@ -75,12 +75,12 @@
 	// The Install button: only that step runs, and what it reports shows under the field.
 	let installingPackages = false;
 	let packagesResult: { text: string; failed: boolean } | null = null;
-	// How Open WebUI logs in the first time to add its own key. Nothing here is stored.
+	// How Hazarus logs in the first time to add its own key. Nothing here is stored.
 	let signIn: 'password' | 'key' | 'manual' = 'password';
 	let password = '';
 	let privateKey = '';
 	let openTerminalVersion = ''; // empty means latest
-	// Type when adding: Remote (a URL or ssh://) or Local (the server Open WebUI runs on).
+	// Type when adding: Remote (a URL or ssh://) or Local (the server Hazarus runs on).
 	let target: 'url' | 'local' = 'url';
 	let startDir = ''; // where terminal sessions start; empty is the default
 	let flags = ''; // extra flags for `open-terminal run`
@@ -103,7 +103,7 @@
 	// Quiet text actions, matching the Delete and Back links.
 	const action =
 		'text-xs text-base-500 transition hover:text-base-800 hover:underline disabled:opacity-50 disabled:no-underline dark:text-base-400 dark:hover:text-base-200';
-	// Machines Open WebUI installed Open Terminal on: over SSH, or on this computer.
+	// Machines Hazarus installed Open Terminal on: over SSH, or on this computer.
 	$: managed = (connection?.ssh ?? connection?.local ?? null) as ManagedMachineInfo | null;
 	$: sshMachine = (connection?.ssh ?? null) as SSHMachineInfo | null;
 	$: localMachine = !!connection?.local;
@@ -325,7 +325,7 @@
 			hostKey = await probeSSHMachine(getAccessToken(), sshTarget);
 			sshPhase = 'fingerprint';
 		});
-	// 2. Log in once with the password or private key to add Open WebUI's key, then install.
+	// 2. Log in once with the password or private key to add Hazarus's key, then install.
 	//    With "Add key myself", show the command to run on the machine instead.
 	const authorize = () =>
 		run(async () => {
@@ -430,7 +430,7 @@
 	}
 	const authorizeCommand = (publicKey: string) =>
 		`mkdir -p ~/.ssh && chmod 700 ~/.ssh && echo '${publicKey}' >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys`;
-	// Existing machines Open WebUI installed (SSH or this computer)
+	// Existing machines Hazarus installed (SSH or this computer)
 	// Show what the machine has now: its version, packages, and any warning.
 	async function refreshManaged() {
 		const res = await getMachineConnections(getAccessToken()).catch(() => null);
@@ -683,7 +683,7 @@
 					</div>
 					{#if signIn !== 'manual'}
 						<p class="mt-1 text-xs text-base-500">
-							{$i18n.t('Used once to authorize Open WebUI, never stored.')}
+							{$i18n.t('Used once to authorize HazarusGPT, never stored.')}
 						</p>
 					{/if}
 				</div>
@@ -818,7 +818,7 @@
 			{#if installingLocal || localMachine}
 				<p class="text-xs text-base-500">
 					{$i18n.t(
-						'Runs on the server Open WebUI runs on. Anyone you share it with can run commands there.'
+						'Runs on the server HazarusGPT runs on. Anyone you share it with can run commands there.'
 					)}
 				</p>
 			{/if}
@@ -963,7 +963,7 @@
 							{#if chatUploads === 'filesystem'}
 								{$i18n.t("Files attached in chat are saved to the machine's working folder.")}
 							{:else}
-								{$i18n.t('Files attached in chat are stored in Open WebUI.')}
+								{$i18n.t('Files attached in chat are stored in HazarusGPT.')}
 							{/if}
 						</p>
 					</div>
@@ -994,19 +994,19 @@
 				<div class="flex items-center justify-between gap-3">
 					<div>
 						<label for="open-webui-access" class="text-xs font-medium"
-							>{$i18n.t('Open WebUI Access')}</label
+							>{$i18n.t('HazarusGPT Access')}</label
 						>
 						<p class="text-xs text-base-500">
 							{#if openWebUIAccess}
-								{$i18n.t('Commands and coding agents on the machine can use Open WebUI as you.')}
+								{$i18n.t('Commands and coding agents on the machine can use HazarusGPT as you.')}
 							{:else}
-								{$i18n.t('Commands and coding agents on the machine cannot reach Open WebUI.')}
+								{$i18n.t('Commands and coding agents on the machine cannot reach HazarusGPT.')}
 							{/if}
 						</p>
 					</div>
 					<Switch
 						id="open-webui-access"
-						ariaLabel={$i18n.t('Open WebUI Access')}
+						ariaLabel={$i18n.t('HazarusGPT Access')}
 						bind:state={openWebUIAccess}
 					/>
 				</div>
@@ -1057,7 +1057,7 @@
 							>{$i18n.t('Forward cookies')}</label
 						>
 						<p class="text-xs text-base-500">
-							{$i18n.t('Forward cookies from your Open WebUI request to this server.')}
+							{$i18n.t('Forward cookies from your HazarusGPT request to this server.')}
 						</p>
 					</div>
 					<Switch
@@ -1105,7 +1105,7 @@
 				{/if}
 			</div>
 			<button
-				class="flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-base-900 px-2.5 text-xs font-normal text-base-0 transition hover:bg-base-1000 disabled:opacity-60 dark:bg-base-100 dark:text-base-900 dark:hover:bg-base-0 disabled:cursor-not-allowed"
+				class="flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-accent px-2.5 text-xs font-normal text-white transition hover:bg-accent-strong disabled:opacity-60 dark:bg-accent dark:text-white dark:hover:bg-accent-strong disabled:cursor-not-allowed"
 				disabled={busy || (!url && !installingLocal) || sshPhase === 'installing'}
 			>
 				{#if !installing}
@@ -1141,7 +1141,7 @@
 <ConfirmDialog
 	bind:show={showForceDelete}
 	message={$i18n.t(
-		"Couldn't reach the machine to uninstall Open Terminal. Remove it from Open WebUI anyway?"
+		"Couldn't reach the machine to uninstall Open Terminal. Remove it from HazarusGPT anyway?"
 	)}
 	confirmLabel={$i18n.t('Remove')}
 	on:confirm={() => remove(true)}

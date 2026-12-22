@@ -114,6 +114,7 @@ class SessionUserInfoResponse(SessionUserResponse, UserStatus):
     bio: str | None = None
     gender: str | None = None
     date_of_birth: dt.date | None = None
+    is_primary_admin: bool = False
 
 
 class AddUserResponse(UserProfileImageResponse):
@@ -129,6 +130,10 @@ class MfaChallengeResponse(BaseModel):
 
 class PendingUserResponse(BaseModel):
     next_step: Literal['pending'] = 'pending'
+
+
+class VerificationRequiredResponse(BaseModel):
+    next_step: Literal['verify_email'] = 'verify_email'
 
 
 class MfaStatusResponse(BaseModel):
@@ -175,12 +180,13 @@ class MfaRecoveryForm(MfaChallengeForm):
 
 
 SessionResult = BearerSessionUserResponse | SessionUserResponse
-SigninResult = SessionResult | MfaChallengeResponse | PendingUserResponse
+SigninResult = SessionResult | MfaChallengeResponse | PendingUserResponse | VerificationRequiredResponse
 
 
 class SigninForm(BaseModel):
     email: str
     password: str
+    turnstile_token: str | None = None
 
     @field_validator('email')
     @classmethod
@@ -202,11 +208,26 @@ class UpdatePasswordForm(BaseModel):
     new_password: str
 
 
+class ForgotPasswordForm(BaseModel):
+    email: str
+
+    @field_validator('email')
+    @classmethod
+    def strip_email(cls, value: str) -> str:
+        return value.strip()
+
+
+class ResetPasswordForm(BaseModel):
+    token: str
+    new_password: str
+
+
 class SignupForm(BaseModel):
     name: str
     email: str
     password: str
     profile_image_url: str | None = '/user.png'
+    turnstile_token: str | None = None
 
     @field_validator('email')
     @classmethod

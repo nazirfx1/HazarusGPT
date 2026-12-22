@@ -138,7 +138,7 @@
 						class="size-3.5 shrink-0 rounded-sm flex items-center justify-center outline -outline-offset-1 outline-[1.5px] {selectedValues.includes(
 							item.value
 						)
-							? 'bg-base-1000 outline-base-1000 text-base-0'
+							? 'bg-accent outline-accent text-white'
 							: 'outline-base-200 dark:outline-base-600'}"
 					>
 						{#if selectedValues.includes(item.value)}

@@ -24,7 +24,7 @@
 	const show = (identity: { name: string; email: string; saved: boolean }) => {
 		isSaved = identity.saved;
 		saved = { name: identity.name, email: identity.email };
-		// Not saved yet: suggest the GitHub account's, else this Open WebUI account's.
+		// Not saved yet: suggest the GitHub account's, else this Hazarus account's.
 		name = identity.name || $user?.name || '';
 		email = identity.email || $user?.email || '';
 	};
@@ -86,7 +86,7 @@
 			/>
 			<button
 				type="submit"
-				class="flex h-7 shrink-0 items-center gap-1.5 rounded-lg bg-base-900 px-2 text-base-0 hover:bg-base-1000 dark:bg-base-100 dark:text-base-900 {saving
+				class="flex h-7 shrink-0 items-center gap-1.5 rounded-lg bg-accent px-2 text-white hover:bg-accent-strong dark:bg-accent dark:text-white {saving
 					? 'cursor-wait'
 					: 'disabled:cursor-not-allowed disabled:opacity-50'}"
 				disabled={saving || !changed || !name.trim() || !email.trim()}

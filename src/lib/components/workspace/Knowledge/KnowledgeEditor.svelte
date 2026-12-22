@@ -256,7 +256,7 @@
 			<div>
 				<button
 					class="flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-normal transition disabled:opacity-60 disabled:cursor-not-allowed {modal
-						? 'bg-base-900 text-base-0 hover:bg-base-1000 dark:bg-base-100 dark:text-base-900 dark:hover:bg-base-0'
+						? 'bg-accent text-white hover:bg-accent-strong dark:bg-accent dark:text-white dark:hover:bg-accent-strong'
 						: 'bg-base-50 hover:bg-base-100 dark:bg-base-850 dark:hover:bg-base-800'}"
 					type="submit"
 					disabled={loading}

@@ -1331,7 +1331,7 @@
 														id="send-message-button"
 														aria-label={$i18n.t('Send message')}
 														class="{content !== '' || files.length !== 0
-															? 'bg-base-1000 text-base-0 hover:bg-base-900 dark:bg-base-0 dark:text-base-1000 dark:hover:bg-base-100 '
+															? 'bg-accent text-white hover:bg-accent-strong dark:bg-accent dark:text-white dark:hover:bg-accent-strong '
 															: 'text-base-0 bg-base-200 dark:text-base-900 dark:bg-base-700 disabled'} transition rounded-full p-[0.3125rem] self-center"
 														type="submit"
 														disabled={content === '' && files.length === 0}

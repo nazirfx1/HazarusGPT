@@ -122,7 +122,7 @@
 					<span class="flex items-center justify-center">
 						<span
 							class="flex size-4 items-center justify-center rounded-full {isToday
-								? 'bg-blue-500 text-white'
+								? 'bg-accent text-white'
 								: day.getMonth() !== today.getMonth()
 									? 'text-base-300 dark:text-base-600'
 									: ''}">{day.getDate()}</span

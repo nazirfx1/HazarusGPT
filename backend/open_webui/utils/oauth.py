@@ -86,10 +86,12 @@ from open_webui.env import (
     REDIS_KEY_PREFIX,
     WEBUI_AUTH_COOKIE_SAME_SITE,
     WEBUI_AUTH_COOKIE_SECURE,
+    WEBUI_NAME,
 )
 from open_webui.events import EVENTS, publish_event
 from open_webui.models.auths import Auths
 from open_webui.models.config import Config
+from open_webui.models.deleted_users import DeletedUsers
 from open_webui.models.groups import GroupForm, GroupModel, Groups, GroupUpdateForm
 from open_webui.models.oauth_sessions import OAuthSessions
 from open_webui.models.users import Users
@@ -101,6 +103,7 @@ from open_webui.utils.auth import (
     is_recent_auth,
     revoke_user_tokens,
 )
+from open_webui.utils.email_notifications import schedule_pending_approval, schedule_welcome
 from open_webui.utils.groups import apply_default_group_assignment
 from open_webui.utils.mfa import CHALLENGE_SECONDS
 from open_webui.utils.misc import parse_duration
@@ -602,10 +605,10 @@ async def get_oauth_client_info_with_dynamic_client_registration(
         redirect_base_url = (str(webui_url or request.base_url)).rstrip('/')
 
         oauth_client_metadata = OAuthClientMetadata(
-            # LICENSE covers this Open WebUI OAuth client identifier.
+            # LICENSE covers this Hazarus OAuth client identifier.
             # Do not alter, remove, obscure, or replace it except as LICENSE permits:
             # https://docs.openwebui.com/license.
-            client_name='Open WebUI',
+            client_name=WEBUI_NAME,
             redirect_uris=[f'{redirect_base_url}/oauth/clients/{client_id}/callback'],
             grant_types=['authorization_code', 'refresh_token'],
             response_types=['code'],
@@ -778,7 +781,7 @@ async def get_oauth_client_info_with_client_id_metadata_document(
 ) -> OAuthClientInformationFull:
     """
     Build an OAuthClientInformationFull whose client_id is the URL of a Client ID Metadata
-    Document served by Open WebUI (MCP authorization spec). The authorization server fetches
+    Document served by HazarusGPT (MCP authorization spec). The authorization server fetches
     that URL itself, so nothing is registered and there is no client secret.
     """
     try:
@@ -787,7 +790,7 @@ async def get_oauth_client_info_with_client_id_metadata_document(
         client_metadata_url = f'{base_url}/oauth/clients/{client_id}/metadata'
         if not is_valid_client_metadata_url(client_metadata_url):
             raise ValueError(
-                f'Client ID Metadata Documents need Open WebUI at a public HTTPS address (WEBUI_URL), not {base_url}'
+                f'Client ID Metadata Documents need HazarusGPT at a public HTTPS address (WEBUI_URL), not {base_url}'
             )
 
         resource_metadata = await get_protected_resource_metadata(oauth_server_url)
@@ -803,10 +806,10 @@ async def get_oauth_client_info_with_client_id_metadata_document(
         )
 
         oauth_client_info = OAuthClientInformationFull(
-            # LICENSE covers this Open WebUI OAuth client identifier.
+            # LICENSE covers this Hazarus OAuth client identifier.
             # Do not alter, remove, obscure, or replace it except as LICENSE permits:
             # https://docs.openwebui.com/license.
-            client_name='Open WebUI',
+            client_name=WEBUI_NAME,
             client_id=client_metadata_url,
             redirect_uris=[f'{base_url}/oauth/clients/{client_id}/callback'],
             grant_types=['authorization_code', 'refresh_token'],
@@ -2217,7 +2220,7 @@ class OAuthManager(OAuthSessionRefresher):
             }
 
             # Email extraction
-            email_claim = auth_config.OAUTH_EMAIL_CLAIM
+            email_claim = OAUTH_PROVIDERS[provider].get('email_claim') or auth_config.OAUTH_EMAIL_CLAIM
             email = user_data.get(email_claim, '')
             # We currently mandate that email addresses are provided
             if not email:
@@ -2297,7 +2300,9 @@ class OAuthManager(OAuthSessionRefresher):
                 updated_fields = []
 
                 if auth_config.OAUTH_UPDATE_NAME_ON_LOGIN:
-                    username_claim = auth_config.OAUTH_USERNAME_CLAIM
+                    username_claim = (
+                        OAUTH_PROVIDERS[provider].get('username_claim') or auth_config.OAUTH_USERNAME_CLAIM
+                    )
                     if username_claim:
                         new_name = user_data.get(username_claim)
                         if new_name and new_name != user.name:
@@ -2308,7 +2313,9 @@ class OAuthManager(OAuthSessionRefresher):
                                 log.debug('Updated name for user %s', user.email)
 
                 if auth_config.OAUTH_UPDATE_EMAIL_ON_LOGIN:
-                    email_claim = auth_config.OAUTH_EMAIL_CLAIM
+                    email_claim = (
+                        OAUTH_PROVIDERS[provider].get('email_claim') or auth_config.OAUTH_EMAIL_CLAIM
+                    )
                     if email_claim:
                         new_email = user_data.get(email_claim)
                         if new_email and new_email.lower() != user.email.lower():
@@ -2324,7 +2331,9 @@ class OAuthManager(OAuthSessionRefresher):
 
                 # Update profile picture if enabled and different from current
                 if auth_config.OAUTH_UPDATE_PICTURE_ON_LOGIN:
-                    picture_claim = auth_config.OAUTH_PICTURE_CLAIM
+                    picture_claim = (
+                        OAUTH_PROVIDERS[provider].get('picture_claim') or auth_config.OAUTH_PICTURE_CLAIM
+                    )
                     if picture_claim:
                         new_picture_url = user_data.get(
                             picture_claim,
@@ -2352,6 +2361,14 @@ class OAuthManager(OAuthSessionRefresher):
                         data={'updated_fields': updated_fields, 'provider': provider},
                     )
             else:
+                # Deleted identities stay blocked — a hard delete is not a ban bypass.
+                if await DeletedUsers.is_blocked(email=email, provider=provider, sub=sub, db=db):
+                    log.warning(f'OAuth callback denied: deleted identity attempted sign-in ({provider})')
+                    raise HTTPException(
+                        status.HTTP_403_FORBIDDEN,
+                        detail=ERROR_MESSAGES.ACCESS_PROHIBITED,
+                    )
+
                 # If the user does not exist, check if signups are enabled
                 if auth_config.ENABLE_OAUTH_SIGNUP:
                     # Check if an existing user with the same email already exists
@@ -2359,7 +2376,9 @@ class OAuthManager(OAuthSessionRefresher):
                     if existing_user:
                         raise HTTPException(400, detail=ERROR_MESSAGES.EMAIL_TAKEN)
 
-                    picture_claim = auth_config.OAUTH_PICTURE_CLAIM
+                    picture_claim = (
+                        OAUTH_PROVIDERS[provider].get('picture_claim') or auth_config.OAUTH_PICTURE_CLAIM
+                    )
                     if picture_claim:
                         picture_url = user_data.get(
                             picture_claim,
@@ -2370,7 +2389,9 @@ class OAuthManager(OAuthSessionRefresher):
                         )
                     else:
                         picture_url = '/user.png'
-                    username_claim = auth_config.OAUTH_USERNAME_CLAIM
+                    username_claim = (
+                        OAUTH_PROVIDERS[provider].get('username_claim') or auth_config.OAUTH_USERNAME_CLAIM
+                    )
 
                     name = user_data.get(username_claim)
                     if not name:
@@ -2408,6 +2429,15 @@ class OAuthManager(OAuthSessionRefresher):
                         data={'role': user.role, 'provider': provider},
                     )
 
+                    # The identity provider vouches for the email address.
+                    verified = await Users.update_user_by_id(user.id, {'email_verified': True}, db=db)
+                    if verified:
+                        user = verified
+                    if user.role == 'pending':
+                        schedule_pending_approval(user)
+                    else:
+                        schedule_welcome(user)
+
                 else:
                     raise HTTPException(
                         status.HTTP_403_FORBIDDEN,
@@ -2438,6 +2468,12 @@ class OAuthManager(OAuthSessionRefresher):
         if error_message:
             redirect_url = f'{redirect_url}?error={urllib.parse.quote_plus(error_message)}'
             return RedirectResponse(url=redirect_url, headers=response.headers)
+
+        # OAuth-verified email: backfill the flag for accounts created before verification existed.
+        if user and not user.email_verified:
+            verified_user = await Users.update_user_by_id(user.id, {'email_verified': True}, db=db)
+            if verified_user:
+                user = verified_user
 
         response = RedirectResponse(url=redirect_url, headers=response.headers)
 

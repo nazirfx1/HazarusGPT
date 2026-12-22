@@ -61,7 +61,7 @@
 			</div>
 			{#if editable && selected}
 				<button
-					class="rounded-full bg-base-900 px-3 py-1 text-xs text-base-0 transition hover:bg-base-800 disabled:opacity-50 dark:bg-base-100 dark:text-base-900 dark:hover:bg-base-200"
+					class="rounded-full bg-accent px-3 py-1 text-xs text-white transition hover:bg-accent-strong disabled:opacity-50 dark:bg-accent dark:text-white dark:hover:bg-accent-strong"
 					disabled={restoring}
 					on:click={restore}>{$i18n.t('Restore')}</button
 				>

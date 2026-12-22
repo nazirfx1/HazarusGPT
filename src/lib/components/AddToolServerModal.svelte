@@ -45,7 +45,7 @@
 	let inputElement = null;
 
 	// Earlier wording, kept so i18n:parse does not drop its translations:
-	// $i18n.t('MCP support is experimental and its specification changes often, which can lead to incompatibilities. OpenAPI specification support is directly maintained by the Open WebUI team, making it the more reliable option for compatibility.')
+	// $i18n.t('MCP support is experimental and its specification changes often, which can lead to incompatibilities. OpenAPI specification support is directly maintained by the Hazarus team, making it the more reliable option for compatibility.')
 	// $i18n.t('Read more →')
 	let type = 'mcp'; // 'openapi', 'mcp'
 
@@ -731,10 +731,10 @@
 									content={type === 'mcp' && oauthAuthTypes.includes(auth_type)
 										? edit
 											? $i18n.t(
-													'Identifies this connection in Open WebUI, separately from the OAuth client ID.'
+													'Identifies this connection in HazarusGPT, separately from the OAuth client ID.'
 												)
 											: $i18n.t(
-													'Generated from the name, or enter your own. Identifies this connection in Open WebUI, separately from the OAuth client ID.'
+													'Generated from the name, or enter your own. Identifies this connection in HazarusGPT, separately from the OAuth client ID.'
 												)
 										: ''}
 								>
@@ -996,7 +996,7 @@
 											{$i18n.t('Forward cookies')}
 										</label>
 										<p class="text-xs text-base-500">
-											{$i18n.t('Forward cookies from your Open WebUI request to this server.')}
+											{$i18n.t('Forward cookies from your HazarusGPT request to this server.')}
 										</p>
 									</div>
 									<Switch
@@ -1178,7 +1178,7 @@
 						</div>
 
 						<button
-							class="flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-base-900 px-2.5 text-xs font-normal text-base-0 transition hover:bg-base-1000 disabled:opacity-60 dark:bg-base-100 dark:text-base-900 dark:hover:bg-base-0 disabled:cursor-not-allowed"
+							class="flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-accent px-2.5 text-xs font-normal text-white transition hover:bg-accent-strong disabled:opacity-60 dark:bg-accent dark:text-white dark:hover:bg-accent-strong disabled:cursor-not-allowed"
 							type="submit"
 							disabled={loading}
 						>

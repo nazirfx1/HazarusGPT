@@ -263,7 +263,7 @@
 
 		{#if where === 'local' && phase !== 'installing'}
 			<p class="text-xs text-base-500">
-				{$i18n.t('Runs beside Open WebUI. Only for a single Open WebUI instance.')}
+				{$i18n.t('Runs beside HazarusGPT. Only for a single HazarusGPT instance.')}
 			</p>
 			{#if phase === 'form' && busy}
 				<div class="flex items-center gap-1.5 text-xs text-base-500" aria-live="polite">
@@ -329,7 +329,7 @@
 					</div>
 					{#if signIn !== 'manual'}
 						<p class="mt-1 text-xs text-base-500">
-							{$i18n.t('Used once to authorize Open WebUI, never stored.')}
+							{$i18n.t('Used once to authorize HazarusGPT, never stored.')}
 						</p>
 					{/if}
 				</div>
@@ -489,7 +489,7 @@
 			</div>
 			{#if !(where === 'local' && phase === 'form' && busy)}
 				<button
-					class="flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-base-900 px-2.5 text-xs font-normal text-base-0 transition hover:bg-base-1000 disabled:opacity-60 dark:bg-base-100 dark:text-base-900 dark:hover:bg-base-0 disabled:cursor-not-allowed"
+					class="flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-accent px-2.5 text-xs font-normal text-white transition hover:bg-accent-strong disabled:opacity-60 dark:bg-accent dark:text-white dark:hover:bg-accent-strong disabled:cursor-not-allowed"
 					disabled={busy ||
 						phase === 'installing' ||
 						(phase === 'choose' && !offer) ||

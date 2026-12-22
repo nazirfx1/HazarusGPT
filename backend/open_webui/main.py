@@ -98,6 +98,7 @@ from open_webui.env import (
     # OAuth Back-Channel Logout
     ENABLE_OAUTH_BACKCHANNEL_LOGOUT,
     ENABLE_OTEL,
+    ENABLE_PASSWORD_VALIDATION,
     ENABLE_PLUGINS,
     ENABLE_PUBLIC_ACTIVE_USERS_COUNT,
     ENABLE_PYODIDE_FILE_PERSISTENCE,
@@ -117,6 +118,8 @@ from open_webui.env import (
     LOG_FORMAT,
     MAX_BODY_LOG_SIZE,
     OFFLINE_MODE,
+    PASSWORD_VALIDATION_HINT,
+    PASSWORD_VALIDATION_REGEX_PATTERN,
     # Redis
     REDIS_KEY_PREFIX,
     REDIS_TASK_TTL,
@@ -124,6 +127,9 @@ from open_webui.env import (
     RESET_CONFIG_ON_START,
     SAFE_MODE,
     SCIM_TOKEN,
+    TERMS_OF_SERVICE_URL,
+    TURNSTILE_SITE_KEY,
+    PRIVACY_POLICY_URL,
     USE_SLIM,
     VERSION,
     WEBSOCKET_HEARTBEAT_INTERVAL,
@@ -151,6 +157,7 @@ from open_webui.events import (
 )
 from open_webui.internal.db import engine, get_async_session
 from open_webui.models.access_grants import AccessGrants
+from open_webui.models.billing import Billing
 from open_webui.models.channels import Channels
 from open_webui.models.chats import ChatForm, Chats
 from open_webui.models.config import Config
@@ -161,12 +168,14 @@ from open_webui.models.groups import Groups, resolve_group_default_models
 from open_webui.models.users import Users
 from open_webui.routers import (
     activity,
+    agents,
     apps,
     analytics,
     artifacts,
     audio,
     auths,
     automations,
+    billing,
     calendar,
     canvases,
     channels,
@@ -181,7 +190,9 @@ from open_webui.routers import (
     images,
     knowledge,
     machines,
+    marketplace,
     mcp,
+    mcp_hub,
     memories,
     mfa,
     models,
@@ -200,6 +211,7 @@ from open_webui.routers import (
     system_model,
     tasks,
     teams,
+    tenants,
     tools,
     users,
     utils,
@@ -401,10 +413,10 @@ https://github.com/open-webui/open-webui
         print(banner)
     except UnicodeEncodeError:
         # Stdout can't encode the box-drawing banner (Windows cp1252, redirected/headless stdout); fall back to ASCII.
-        # LICENSE covers this Open WebUI CLI identifier.
+        # LICENSE covers this Hazarus CLI identifier.
         # Do not alter, remove, obscure, or replace it except as LICENSE permits:
         # https://docs.openwebui.com/license.
-        print(f'Open WebUI v{VERSION} - building the best AI user interface.\nhttps://github.com/open-webui/open-webui')
+        print(f'HazarusGPT v{VERSION} - building the best AI user interface.\nhttps://github.com/open-webui/open-webui')
 
 
 @asynccontextmanager
@@ -438,6 +450,7 @@ async def lifespan(app: FastAPI):
 
     await import_legacy_config_json()
     await seed_registered_defaults()
+    await Billing.seed_plans()
     await app.state.oauth_manager.initialize()
     from open_webui.utils.mfa import validate_mfa_configuration
 
@@ -605,16 +618,16 @@ async def lifespan(app: FastAPI):
 # ENABLE_JITER: jiter for request-body parsing; responses keep starlette's and FastAPI's own encoders.
 apply_jiter_request_json()
 
-# LICENSE covers this Open WebUI API metadata identifier.
+# LICENSE covers this Hazarus API metadata identifier.
 # Do not alter, remove, obscure, or replace it except as LICENSE permits:
 # https://docs.openwebui.com/license.
 app = FastAPI(
-    title='Open WebUI',
+    title=WEBUI_NAME,
     docs_url='/docs' if ENV == 'dev' else None,
     openapi_url='/openapi.json' if ENV == 'dev' else None,
     redoc_url=None,
     lifespan=lifespan,
-    # Open WebUI already exports its own request metrics and error logs
+    # HazarusGPT already exports its own request metrics and error logs
     telemetry={'metrics': False, 'logs': False},
 )
 
@@ -627,7 +640,7 @@ async def recurrence_timeout_handler(request: Request, exc: RecurrenceEvaluation
 # Used by readiness checks to gate traffic until startup work is done.
 app.state.startup_complete = False
 
-# For Open WebUI OIDC/OAuth2
+# For HazarusGPT OIDC/OAuth2
 oauth_manager = OAuthManager(app)
 app.state.oauth_manager = oauth_manager
 
@@ -638,7 +651,7 @@ app.state.oauth_client_manager = oauth_client_manager
 app.state.instance_id = None
 app.state.redis = None
 
-# LICENSE covers this Open WebUI branding surface, including name, logo,
+# LICENSE covers this Hazarus branding surface, including name, logo,
 # visual, textual, symbolic identifiers, metadata, and surrounding UI.
 # Do not alter, remove, obscure, or replace it except as LICENSE permits:
 # https://docs.openwebui.com/license.
@@ -851,6 +864,11 @@ app.include_router(machines.router, prefix='/api/v1/machines', tags=['machines']
 if ENABLE_RUNTIMES:
     app.include_router(runtimes.router, prefix='/api/v1/runtimes', tags=['runtimes'])
 app.include_router(automations.router, prefix='/api/v1/automations', tags=['automations'])
+app.include_router(agents.router, prefix='/api/v1/agents', tags=['agents'])
+app.include_router(billing.router, prefix='/api/v1/billing', tags=['billing'])
+app.include_router(marketplace.router, prefix='/api/v1/marketplace', tags=['marketplace'])
+app.include_router(mcp_hub.router, prefix='/api/v1/mcp-hub', tags=['mcp-hub'])
+app.include_router(tenants.router, prefix='/api/v1/tenants', tags=['tenants'])
 app.include_router(calendar.router, prefix='/api/v1/calendars', tags=['calendars'])
 
 # SCIM 2.0 API for identity management
@@ -1102,6 +1120,29 @@ async def chat_completion(
     form_data: dict,
     user=Depends(get_verified_user),
 ):
+    if user.role != 'admin':
+        allowed, _ = await Billing.check_user_quota(user.id, 'chat')
+        if not allowed:
+            raise HTTPException(
+                status_code=429, detail='Daily chat quota exceeded for your plan. Upgrade or try again tomorrow.'
+            )
+
+    agent_chat_id = form_data.get('chat_id')
+    if agent_chat_id:
+        agent_chat = await Chats.get_chat_by_id(agent_chat_id)
+        agent_cfg = ((agent_chat.chat or {}).get('agent') or {}) if agent_chat else {}
+        max_steps = agent_cfg.get('max_steps')
+        if max_steps:
+            history = (agent_chat.chat or {}).get('history', {})
+            messages = history.get('messages') or {}
+            message_list = messages.values() if isinstance(messages, dict) else messages
+            steps = sum(1 for m in message_list if isinstance(m, dict) and m.get('role') == 'assistant')
+            if steps >= int(max_steps):
+                raise HTTPException(
+                    status_code=429,
+                    detail=f'Agent step limit reached ({max_steps}). Start a new agent run to continue.',
+                )
+
     if not request.app.state.MODELS:
         await get_all_models(request, user=user)
 
@@ -2142,7 +2183,7 @@ async def generate_messages(
     pipeline, then converts the response back to Anthropic Messages format.
 
     Supports both streaming and non-streaming requests.
-    All models configured in Open WebUI are accessible via this endpoint.
+    All models configured in HazarusGPT are accessible via this endpoint.
 
     Authentication: Supports both standard Authorization header and
     Anthropic's x-api-key header (via middleware translation).
@@ -2522,6 +2563,12 @@ async def get_app_config(request: Request):
             'auth': WEBUI_AUTH,
             'auth_trusted_header': bool(WEBUI_AUTH_TRUSTED_EMAIL_HEADER),
             'enable_signup_password_confirmation': ENABLE_SIGNUP_PASSWORD_CONFIRMATION,
+            'enable_password_validation': ENABLE_PASSWORD_VALIDATION,
+            'password_validation_hint': PASSWORD_VALIDATION_HINT or None,
+            'password_validation_pattern': (
+                PASSWORD_VALIDATION_REGEX_PATTERN.pattern if ENABLE_PASSWORD_VALIDATION else None
+            ),
+            'turnstile_site_key': TURNSTILE_SITE_KEY or None,
             'enable_ldap': config.get('ldap.enable'),
             'enable_signup': config.get('ui.enable_signup'),
             'enable_login_form': config.get('ui.enable_login_form'),
@@ -2698,6 +2745,10 @@ async def get_app_config(request: Request):
                     if license_metadata
                     else {}
                 ),
+                'legal_links': {
+                    'terms_url': TERMS_OF_SERVICE_URL,
+                    'privacy_url': PRIVACY_POLICY_URL,
+                },
             }
         ),
     }
@@ -2860,7 +2911,7 @@ async def get_app_changelog():
 @app.get('/api/usage')
 async def get_current_usage(user=Depends(get_verified_user)):
     """
-    Get current usage statistics for Open WebUI.
+    Get current usage statistics for HazarusGPT.
     This is an experimental endpoint and subject to change.
     """
     try:
@@ -3138,7 +3189,7 @@ async def oauth_backchannel_logout(
 async def get_manifest_json():
     external_pwa_manifest_url = getattr(app.state, 'EXTERNAL_PWA_MANIFEST_URL', None)
     if external_pwa_manifest_url:
-        # LICENSE covers this install-time Open WebUI branding surface, including
+        # LICENSE covers this install-time Hazarus branding surface, including
         # names, logos, manifests, metadata, and surrounding UI.
         # Do not alter, remove, obscure, or replace it except as LICENSE permits:
         # https://docs.openwebui.com/license.
@@ -3150,7 +3201,7 @@ async def get_manifest_json():
             r.raise_for_status()
             return await r.json()
     else:
-        # LICENSE covers this generated Open WebUI install branding surface,
+        # LICENSE covers this generated Hazarus install branding surface,
         # including names, logos, manifests, metadata, and surrounding UI.
         # Do not alter, remove, obscure, or replace it except as LICENSE permits:
         # https://docs.openwebui.com/license.
@@ -3160,10 +3211,10 @@ async def get_manifest_json():
             'description': f'{app.state.WEBUI_NAME} is an open, extensible, user-friendly interface for AI that adapts to your workflow.',
             'start_url': '/',
             'display': 'standalone',
-            'background_color': '#121212',
-            'theme_color': '#121212',
+            'background_color': '#0a0a0a',
+            'theme_color': '#0a0a0a',
             'icons': [
-                # LICENSE covers this Open WebUI install icon.
+                # LICENSE covers this Hazarus install icon.
                 # Do not alter, remove, obscure, or replace it except as LICENSE permits:
                 # https://docs.openwebui.com/license.
                 {
@@ -3190,7 +3241,7 @@ async def get_manifest_json():
 @app.get('/opensearch.xml')
 async def get_opensearch_xml():
     webui_url = await Config.get('webui.url')
-    # LICENSE covers this Open WebUI search identifier.
+    # LICENSE covers this Hazarus search identifier.
     # Do not alter, remove, obscure, or replace it except as LICENSE permits:
     # https://docs.openwebui.com/license.
     xml_content = rf"""

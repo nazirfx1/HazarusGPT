@@ -200,12 +200,12 @@
 	$: chatItemClass = ` w-full flex justify-between rounded-xl px-2 py-1.5 ${showIcon ? 'ps-2!' : ''} ${
 		current || confirmEdit
 			? ($settings?.highContrastMode ?? false)
-				? 'bg-base-1000/[0.035] dark:bg-base-0/[0.06] selected'
-				: 'bg-base-1000/[0.035] dark:bg-base-0/[0.045] selected'
+				? 'bg-accent-soft selected'
+				: 'bg-accent-soft selected'
 			: selected || multiSelected
 				? ($settings?.highContrastMode ?? false)
-					? 'bg-base-1000/[0.035] dark:bg-base-0/[0.055] selected'
-					: 'bg-base-1000/[0.035] dark:bg-base-0/[0.045] selected'
+					? 'bg-accent-soft selected'
+					: 'bg-accent-soft selected'
 				: $mobile
 					? ''
 					: ' hover:bg-base-100 dark:hover:bg-base-900 group-hover:bg-base-100 dark:group-hover:bg-base-900'
@@ -759,12 +759,12 @@
 			id="sidebar-chat-item"
 			class=" w-full flex justify-between rounded-xl px-2 py-1.5 {id === $chatId || confirmEdit
 				? ($settings?.highContrastMode ?? false)
-					? 'bg-base-1000/[0.035] dark:bg-base-0/[0.06] selected'
-					: 'bg-base-1000/[0.035] dark:bg-base-0/[0.045] selected'
+					? 'bg-accent-soft selected'
+					: 'bg-accent-soft selected'
 				: selected || multiSelected
 					? ($settings?.highContrastMode ?? false)
-						? 'bg-base-1000/[0.035] dark:bg-base-0/[0.055] selected'
-						: 'bg-base-1000/[0.035] dark:bg-base-0/[0.045] selected'
+						? 'bg-accent-soft selected'
+						: 'bg-accent-soft selected'
 					: 'hover:bg-base-100 dark:hover:bg-base-900 group-hover:bg-base-100 dark:group-hover:bg-base-900'}  whitespace-nowrap text-ellipsis relative transition {generating
 				? 'cursor-not-allowed'
 				: ''}"
@@ -804,7 +804,7 @@
 					disabled={readonly || $selectionBusy}
 					aria-label={$i18n.t('Select {{name}}', { name: title })}
 					class="me-2 flex size-3.5 shrink-0 self-center items-center justify-center rounded border disabled:opacity-40 {multiSelected
-						? 'border-base-900 bg-base-900 text-base-0 dark:border-base-200 dark:bg-base-200 dark:text-base-900'
+						? 'border-accent bg-accent text-white dark:border-accent dark:bg-accent dark:text-white'
 						: 'border-base-300 dark:border-base-600'}"
 					on:click|stopPropagation={(event) => chatSelection?.select(id, event.shiftKey)}
 				>

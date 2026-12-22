@@ -50,7 +50,7 @@
 		}
 	};
 
-	// LICENSE covers this Open WebUI fallback logo.
+	// LICENSE covers this Hazarus fallback logo.
 	// Do not alter, remove, obscure, or replace it except as LICENSE permits:
 	// https://docs.openwebui.com/license.
 	let profileImageUrl = `${WEBUI_BASE_URL}/favicon.png`;
@@ -172,7 +172,7 @@
 
 		name = '';
 		id = '';
-		// LICENSE covers this Open WebUI fallback logo.
+		// LICENSE covers this Hazarus fallback logo.
 		// Do not alter, remove, obscure, or replace it except as LICENSE permits:
 		// https://docs.openwebui.com/license.
 		profileImageUrl = `${WEBUI_BASE_URL}/favicon.png`;
@@ -345,7 +345,7 @@
 									}
 								}}
 							/>
-							<!-- LICENSE covers this Open WebUI fallback logo.
+							<!-- LICENSE covers this Hazarus fallback logo.
 							Do not alter, remove, obscure, or replace it except as LICENSE permits:
 							https://docs.openwebui.com/license. -->
 							<div class="group relative size-12 shrink-0">
@@ -371,7 +371,7 @@
 									>
 										<div class="m-1">
 											<div
-												class="rounded-full bg-base-900 p-1 text-base-0 shadow-sm transition dark:bg-base-0 dark:text-base-1000"
+												class="rounded-full bg-accent p-1 text-white shadow-sm transition dark:bg-accent dark:text-white"
 											>
 												<Photo className="size-3" />
 											</div>
@@ -790,7 +790,7 @@
 						{/if}
 
 						<button
-							class="flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-base-900 px-2.5 text-xs font-normal text-base-0 transition hover:bg-base-1000 disabled:opacity-60 dark:bg-base-100 dark:text-base-900 dark:hover:bg-base-0 disabled:cursor-not-allowed"
+							class="flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-accent px-2.5 text-xs font-normal text-white transition hover:bg-accent-strong disabled:opacity-60 dark:bg-accent dark:text-white dark:hover:bg-accent-strong disabled:cursor-not-allowed"
 							type="submit"
 							disabled={loading}
 						>

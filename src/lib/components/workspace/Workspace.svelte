@@ -111,7 +111,7 @@
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 </script>
 
-<!-- LICENSE covers this Open WebUI browser-title identifier.
+<!-- LICENSE covers this Hazarus browser-title identifier.
 	Do not alter, remove, obscure, or replace it except as LICENSE permits:
 	https://docs.openwebui.com/license. -->
 <PageTitle title={$i18n.t('Workspace') + ' / ' + $WEBUI_NAME} />
@@ -239,6 +239,58 @@
 								</a>
 							{/if}
 
+							<a
+								draggable="false"
+								data-sveltekit-keepfocus
+								aria-current={activeWorkspaceSection === 'agents' ? 'page' : null}
+								class="min-w-fit px-1 text-sm inline-flex items-center gap-1 {activeWorkspaceSection ===
+								'agents'
+									? 'text-base-900 dark:text-base-100'
+									: 'text-base-300 dark:text-base-600 hover:text-base-700 dark:hover:text-base-0'} transition select-none"
+								href="/workspace/agents"
+							>
+								<span>{$i18n.t('Agents')}</span>
+							</a>
+
+							<a
+								draggable="false"
+								data-sveltekit-keepfocus
+								aria-current={activeWorkspaceSection === 'marketplace' ? 'page' : null}
+								class="min-w-fit px-1 text-sm inline-flex items-center gap-1 {activeWorkspaceSection ===
+								'marketplace'
+									? 'text-base-900 dark:text-base-100'
+									: 'text-base-300 dark:text-base-600 hover:text-base-700 dark:hover:text-base-0'} transition select-none"
+								href="/workspace/marketplace"
+							>
+								<span>{$i18n.t('Marketplace')}</span>
+							</a>
+
+							<a
+								draggable="false"
+								data-sveltekit-keepfocus
+								aria-current={activeWorkspaceSection === 'billing' ? 'page' : null}
+								class="min-w-fit px-1 text-sm inline-flex items-center gap-1 {activeWorkspaceSection ===
+								'billing'
+									? 'text-base-900 dark:text-base-100'
+									: 'text-base-300 dark:text-base-600 hover:text-base-700 dark:hover:text-base-0'} transition select-none"
+								href="/workspace/billing"
+							>
+								<span>{$i18n.t('Billing')}</span>
+							</a>
+
+							<a
+								draggable="false"
+								data-sveltekit-keepfocus
+								aria-current={activeWorkspaceSection === 'tenants' ? 'page' : null}
+								class="min-w-fit px-1 text-sm inline-flex items-center gap-1 {activeWorkspaceSection ===
+								'tenants'
+									? 'text-base-900 dark:text-base-100'
+									: 'text-base-300 dark:text-base-600 hover:text-base-700 dark:hover:text-base-0'} transition select-none"
+								href="/workspace/tenants"
+							>
+								<span>{$i18n.t('Organizations')}</span>
+							</a>
+
 							{#if $config?.features?.enable_tools && ($user?.role === 'admin' || $user?.permissions?.workspace?.tools)}
 								<a
 									draggable="false"
@@ -256,6 +308,18 @@
 									>
 										{formatCount($workspaceCounts.tools)}
 									</span>
+								</a>
+								<a
+									draggable="false"
+									data-sveltekit-keepfocus
+									aria-current={activeWorkspaceSection === 'mcp' ? 'page' : null}
+									class="min-w-fit px-1 text-sm inline-flex items-center gap-1 {activeWorkspaceSection ===
+									'mcp'
+										? 'text-base-900 dark:text-base-100'
+										: 'text-base-300 dark:text-base-600 hover:text-base-700 dark:hover:text-base-0'} transition select-none"
+									href="/workspace/mcp"
+								>
+									<span>{$i18n.t('MCP')}</span>
 								</a>
 							{/if}
 						</div>

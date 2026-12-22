@@ -42,7 +42,7 @@
 			false)
 				? 'focus:outline focus:outline-2 focus:outline-base-800! focus:dark:outline-base-200!'
 				: ''} {state
-				? 'bg-base-900 dark:bg-base-0'
+				? 'bg-accent'
 				: ($settings?.highContrastMode ?? false)
 					? 'bg-base-600 dark:bg-base-500'
 					: 'bg-base-300 dark:bg-base-700'}"

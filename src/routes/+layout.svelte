@@ -84,7 +84,7 @@
 
 	import NotificationToast from '$lib/components/NotificationToast.svelte';
 	import SyncStatsModal from '$lib/components/chat/Settings/SyncStatsModal.svelte';
-	import Spinner from '$lib/components/common/Spinner.svelte';
+	import BrandLoader from '$lib/components/common/BrandLoader.svelte';
 	import MfaManagement from '$lib/components/auth/MfaManagement.svelte';
 	import { getOutputText } from '$lib/components/chat/Messages/structuredOutput';
 	import { getUserSettings } from '$lib/apis/users';
@@ -555,10 +555,10 @@
 			if ($isLastActiveTab) {
 				if ($settings?.notificationEnabled ?? false) {
 					notify(
-						`${data.title} / Open WebUI`,
+						`${data.title} / ${$WEBUI_NAME}`,
 						{
 							body: timeStr,
-							// LICENSE covers this Open WebUI notification identifier.
+							// LICENSE covers this Hazarus notification identifier.
 							// Do not alter, remove, obscure, or replace it except as LICENSE permits:
 							// https://docs.openwebui.com/license.
 							icon: `${WEBUI_BASE_URL}/static/favicon.png`
@@ -637,10 +637,10 @@
 					if ($isLastActiveTab) {
 						if ($settings?.notificationEnabled ?? false) {
 							notify(
-								`${displayTitle} / Open WebUI`,
+								`${displayTitle} / ${$WEBUI_NAME}`,
 								{
 									body: contentPreview,
-									// LICENSE covers this Open WebUI notification identifier.
+									// LICENSE covers this Hazarus notification identifier.
 									// Do not alter, remove, obscure, or replace it except as LICENSE permits:
 									// https://docs.openwebui.com/license.
 									icon: `${WEBUI_BASE_URL}/static/favicon.png`
@@ -781,11 +781,11 @@
 
 				if ($isLastActiveTab) {
 					if ($settings?.notificationEnabled ?? false) {
-						// LICENSE covers this Open WebUI notification identifier.
+						// LICENSE covers this Hazarus notification identifier.
 						// Do not alter, remove, obscure, or replace it except as LICENSE permits:
 						// https://docs.openwebui.com/license.
 						notify(
-							`${title} / Open WebUI`,
+							`${title} / ${$WEBUI_NAME}`,
 							{
 								body: content,
 								icon: `${WEBUI_API_BASE_URL}/users/${data?.user?.id}/profile/image`
@@ -1256,7 +1256,7 @@
 		if (backendConfig) {
 			// Save Backend Status to Store
 			await config.set(backendConfig);
-			// LICENSE covers this Open WebUI branding surface, including name, logo,
+			// LICENSE covers this Hazarus branding surface, including name, logo,
 			// visual, textual, symbolic identifiers, metadata, and surrounding UI.
 			// Do not alter, remove, obscure, or replace it except as LICENSE permits:
 			// https://docs.openwebui.com/license.
@@ -1294,7 +1294,26 @@
 
 		await tick();
 
-		document.getElementById('splash-screen')?.remove();
+		const splash = document.getElementById('splash-screen');
+		if (splash) {
+			const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+			const MIN_SPLASH_MS = 2600;
+			const elapsed = performance.now() - (window.__splashStart ?? performance.now());
+			const remaining = Math.max(0, MIN_SPLASH_MS - elapsed);
+			const dismiss = () => {
+				if (reduceMotion) {
+					splash.remove();
+				} else {
+					splash.classList.add('splash-exit');
+					setTimeout(() => splash.remove(), 2050);
+				}
+			};
+			if (remaining > 0) {
+				setTimeout(dismiss, remaining);
+			} else {
+				dismiss();
+			}
+		}
 		loaded = true;
 
 		// Auto-show SyncStatsModal when opened with ?sync=true (from community)
@@ -1352,7 +1371,7 @@
 <svelte:window on:click={unlockNotificationSound} on:keydown={unlockNotificationSound} />
 
 <svelte:head>
-	<!-- LICENSE covers this Open WebUI branding surface, including name, logo,
+	<!-- LICENSE covers this Hazarus branding surface, including name, logo,
 	visual, textual, symbolic identifiers, metadata, and surrounding UI.
 	Do not alter, remove, obscure, or replace it except as LICENSE permits:
 	https://docs.openwebui.com/license. -->
@@ -1378,8 +1397,8 @@
 </a>
 
 {#if showRefresh}
-	<div class=" py-5">
-		<Spinner className="size-5" />
+	<div class="py-5">
+		<BrandLoader size="sm" />
 	</div>
 {/if}
 

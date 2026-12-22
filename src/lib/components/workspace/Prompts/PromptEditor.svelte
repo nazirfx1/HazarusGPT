@@ -714,7 +714,7 @@
 								on:click={editVersion}>{$i18n.t('Edit as new version')}</button
 							><button
 								type="button"
-								class="flex h-7 items-center rounded-lg bg-base-900 px-2.5 text-xs text-base-0 transition hover:bg-base-1000 dark:bg-base-100 dark:text-base-900 dark:hover:bg-base-0"
+								class="flex h-7 items-center rounded-lg bg-accent px-2.5 text-xs text-white transition hover:bg-accent-strong dark:bg-accent dark:text-white dark:hover:bg-accent-strong"
 								on:click={() => confirmDiscard(setAsProduction)}
 								>{$i18n.t('Set as Production')}</button
 							>
@@ -742,7 +742,7 @@
 						>{/if}
 					<button
 						type="submit"
-						class="flex h-7 shrink-0 items-center gap-1.5 rounded-lg bg-base-900 px-2.5 text-xs text-base-0 transition hover:bg-base-1000 disabled:opacity-60 dark:bg-base-100 dark:text-base-900 dark:hover:bg-base-0"
+						class="flex h-7 shrink-0 items-center gap-1.5 rounded-lg bg-accent px-2.5 text-xs text-white transition hover:bg-accent-strong disabled:opacity-60 dark:bg-accent dark:text-white dark:hover:bg-accent-strong"
 						disabled={loading || !ready || historyLoading}
 					>
 						{edit ? $i18n.t('Save') : $i18n.t('Save & Create')}{#if loading}<Spinner

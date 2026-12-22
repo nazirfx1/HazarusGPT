@@ -177,6 +177,7 @@ class User(Base):  # identity & profile
     settings = Column(JSON, nullable=True)
     oauth = Column(JSON, nullable=True)
     scim = Column(JSON, nullable=True)
+    email_verified = Column(Boolean, nullable=True)
 
     # An archived user can't sign in, holds no seat and is hidden from user lists until restored.
     archived_at = Column(BigInteger, nullable=True)
@@ -219,6 +220,7 @@ class UserModel(BaseModel):
 
     oauth: dict | None = None
     scim: dict | None = None
+    email_verified: bool | None = None
 
     archived_at: int | None = None
     archived_by: str | None = None
@@ -314,6 +316,15 @@ class UserListResponse(BaseModel):
     total: int
 
 
+class UserDirectoryStatsResponse(BaseModel):
+    total: int
+    admins: int
+    pending: int
+    archived: int
+    active_7d: int
+    active_30d: int
+
+
 class UserGroupIdsListResponse(BaseModel):
     users: list[UserGroupIdsModel]
     total: int
@@ -379,6 +390,12 @@ class UserProfileImageResponse(UserNameResponse):
 class UserRoleUpdateForm(BaseModel):
     id: str
     role: str
+
+
+class UserBulkForm(BaseModel):
+    action: Literal['archive', 'restore', 'delete', 'set_role']
+    user_ids: list[str] = Field(max_length=200)
+    role: str | None = None
 
 
 class UserUpdateForm(BaseModel):
@@ -756,6 +773,30 @@ class UsersTable:
             stmt = select(User).order_by(User.created_at, admin_first, User.id).limit(1)
             row = (await session.execute(stmt)).scalars().first()
             return UserModel.model_validate(row) if row else None
+
+    async def get_directory_stats(self, db: AsyncSession | None = None) -> dict:
+        """Aggregate counters for the admin user directory page."""
+        async with get_async_db_context(db) as session:
+            now = int(time.time())
+            week_ago = now - 7 * 24 * 60 * 60
+            month_ago = now - 30 * 24 * 60 * 60
+            stmt = select(
+                func.count().label('total'),
+                func.count(User.id).filter(User.role == 'admin').label('admins'),
+                func.count(User.id).filter(User.role == 'pending').label('pending'),
+                func.count(User.id).filter(User.archived_at.isnot(None)).label('archived'),
+                func.count(User.id).filter(User.last_active_at >= week_ago).label('active_7d'),
+                func.count(User.id).filter(User.last_active_at >= month_ago).label('active_30d'),
+            ).select_from(User)
+            row = (await session.execute(stmt)).one()
+            return {
+                'total': row.total,
+                'admins': row.admins,
+                'pending': row.pending,
+                'archived': row.archived,
+                'active_7d': row.active_7d,
+                'active_30d': row.active_30d,
+            }
 
     async def get_num_users_active_today(self, db: AsyncSession | None = None) -> int | None:
         async with get_async_db_context(db) as session:

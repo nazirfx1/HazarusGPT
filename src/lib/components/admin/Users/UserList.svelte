@@ -14,7 +14,14 @@
 	import { toast } from 'svelte-sonner';
 
 	import { getBackendConfig } from '$lib/apis';
-	import { getUsers, deleteUserById, archiveUserById } from '$lib/apis/users';
+	import {
+		getUsers,
+		deleteUserById,
+		archiveUserById,
+		getUserStats,
+		bulkUserAction,
+		type UserDirectoryStats
+	} from '$lib/apis/users';
 	import { getGroups } from '$lib/apis/groups';
 
 	import Pagination from '$lib/components/common/Pagination.svelte';
@@ -29,17 +36,18 @@
 
 	import EditUserModal from '$lib/components/admin/Users/UserList/EditUserModal.svelte';
 	import AddUserModal from '$lib/components/admin/Users/UserList/AddUserModal.svelte';
+	import DeletedUsersList from '$lib/components/admin/Users/DeletedUsersList.svelte';
+	import UserStats from '$lib/components/admin/Users/UserStats.svelte';
+	import UserFilterBar from '$lib/components/admin/Users/UserFilterBar.svelte';
+	import UserDetailDrawer from '$lib/components/admin/Users/UserDetailDrawer.svelte';
+	import BulkActionBar from '$lib/components/admin/Users/BulkActionBar.svelte';
 
 	import ConfirmDialog from '$lib/components/common/ConfirmDialog.svelte';
 
-	import FileNavIcon from '$lib/components/chat/FileNav/Icon.svelte';
-	import FilterMenu from '$lib/components/workspace/common/FilterMenu.svelte';
-	import XMark from '$lib/components/icons/XMark.svelte';
-	import Plus from '$lib/components/icons/Plus.svelte';
+	import UsersIcon from '$lib/components/icons/Users.svelte';
 	import ChevronUp from '$lib/components/icons/ChevronUp.svelte';
 	import ChevronDown from '$lib/components/icons/ChevronDown.svelte';
 	import Banner from '$lib/components/common/Banner.svelte';
-	import Spinner from '$lib/components/common/Spinner.svelte';
 	import ProfilePreview from '$lib/components/channel/Messages/Message/ProfilePreview.svelte';
 
 	let searchInput: HTMLInputElement;
@@ -50,6 +58,7 @@
 
 	let users = null;
 	let total = null;
+	let stats: UserDirectoryStats | null = null;
 
 	let query = '';
 	let searchDebounceTimer: ReturnType<typeof setTimeout>;
@@ -60,6 +69,7 @@
 	let roleFilter = '';
 	let groupFilter = '';
 	let show = 'active';
+	let view: 'users' | 'deleted' = 'users';
 	let groups: { id: string; name: string }[] = [];
 
 	let selectedUser = null;
@@ -68,6 +78,11 @@
 	let showAddUserModal = false;
 
 	let showEditUserModal = false;
+
+	const getStats = async () => {
+		const res = await getUserStats(getAccessToken()).catch(() => null);
+		if (res) stats = res;
+	};
 
 	const refreshConfig = async () => {
 		const res = await getBackendConfig(getAccessToken()).catch(() => null);
@@ -86,7 +101,7 @@
 		}
 
 		if (res) {
-			await Promise.all([getUserList(), refreshConfig()]);
+			await Promise.all([getUserList(), refreshConfig(), getStats()]);
 		}
 	};
 
@@ -100,7 +115,7 @@
 			if (users.length === 1 && page > 1) {
 				page -= 1;
 			}
-			await Promise.all([getUserList(), refreshConfig()]);
+			await Promise.all([getUserList(), refreshConfig(), getStats()]);
 		}
 	};
 
@@ -108,6 +123,7 @@
 		orderBy === key ? (direction === 'asc' ? 'ascending' : 'descending') : 'none';
 
 	const setSortKey = (key) => {
+		selectedIds = [];
 		if (orderBy === key) {
 			direction = direction === 'asc' ? 'desc' : 'asc';
 		} else {
@@ -118,12 +134,12 @@
 	};
 
 	$: roleClass = (role) => {
-		// Measured from the reference role pill: an indigo label (lighter in dark mode) over an 18%
-		// wash of indigo. Users get the same treatment in green; pending stays quiet.
+		// Role pill: brand-red label over a red wash for admins (lighter in dark mode).
+		// Users get the same treatment in green; pending stays quiet.
 		if (role === 'admin') {
 			return ($settings?.highContrastMode ?? false)
-				? 'text-[#434eb8] bg-[#5e6ad2]/[0.18] dark:text-[#919eff]'
-				: 'text-[#5e6ad2] bg-[#5e6ad2]/[0.18] dark:text-[#919eff]';
+				? 'text-brand-red-800 bg-brand-red-600/[0.22] dark:text-brand-red-200'
+				: 'text-brand-red-700 bg-brand-red-500/[0.18] dark:text-brand-red-300';
 		}
 		if (role === 'user') {
 			return ($settings?.highContrastMode ?? false)
@@ -156,6 +172,7 @@
 			if (res && !signal.aborted) {
 				users = res.users;
 				total = res.total;
+				selectedIds = selectedIds.filter((id) => (res.users as any[]).some((u: any) => u.id === id));
 				if (show === 'active') adminUserCount.set(total);
 			}
 		} catch (err) {
@@ -167,6 +184,7 @@
 		searchController?.abort();
 		clearTimeout(searchDebounceTimer);
 		searchDebounceTimer = setTimeout(() => {
+			selectedIds = [];
 			if (page !== 1) {
 				page = 1;
 			} else {
@@ -177,6 +195,7 @@
 
 	// Filters restart from the first page; changing the page fetches on its own.
 	const applyFilters = () => {
+		selectedIds = [];
 		if (page !== 1) {
 			page = 1;
 		} else {
@@ -186,6 +205,75 @@
 
 	// The rows' each binds `user`, so the signed-in user's id is read out here.
 	$: sessionUserId = $user?.id;
+	$: sessionUserIsPrimaryAdmin = $user?.is_primary_admin ?? false;
+
+	let selectedIds: string[] = [];
+	let drawerUser: any = null;
+	let bulkBusy = false;
+	let showBulkDeleteConfirm = false;
+
+	$: allPageSelected =
+		(users ?? []).length > 0 && (users as any[]).every((u: any) => selectedIds.includes(u.id));
+	$: somePageSelected = (users as any[] | null)?.some((u: any) => selectedIds.includes(u.id)) ?? false;
+	$: groupNameById = Object.fromEntries(groups.map((g) => [g.id, g.name]));
+
+	const toggleUserSelected = (id: string) => {
+		selectedIds = selectedIds.includes(id)
+			? selectedIds.filter((x) => x !== id)
+			: [...selectedIds, id];
+	};
+
+	const toggleSelectAll = () => {
+		if (!users?.length) return;
+		const ids = (users as any[]).map((u: any) => u.id);
+		selectedIds = allPageSelected
+			? selectedIds.filter((id) => !ids.includes(id))
+			: [...new Set([...selectedIds, ...ids])];
+	};
+
+	const groupLabels = (u: any) =>
+		(u.group_ids ?? []).map((id) => groupNameById[id]).filter(Boolean) as string[];
+
+	const bulkAction = async (action: 'archive' | 'restore' | 'delete' | 'set_role', role?: string) => {
+		if (!selectedIds.length || bulkBusy) return;
+		bulkBusy = true;
+		const res = await bulkUserAction(getAccessToken(), {
+			action,
+			user_ids: selectedIds,
+			...(role ? { role } : {})
+		}).catch((error) => {
+			toast.error(`${error}`);
+			return null;
+		});
+		bulkBusy = false;
+		if (!res) return;
+
+		const failed = res.results.filter((r) => !r.ok);
+		const succeeded = res.results.length - failed.length;
+		if (succeeded > 0) {
+			toast.success(
+				action === 'delete'
+					? $i18n.t('{{count}} users deleted', { count: succeeded })
+					: action === 'set_role'
+						? $i18n.t('Role updated for {{count}} users', { count: succeeded })
+						: $i18n.t('{{count}} users updated', { count: succeeded })
+			);
+		}
+		if (failed.length > 0) {
+			toast.error($i18n.t('{{count}} users could not be updated', { count: failed.length }));
+		}
+		selectedIds = [];
+		showBulkDeleteConfirm = false;
+		await Promise.all([getUserList(), getStats()]);
+	};
+
+	const presenceClass = (lastActiveAt?: number | null) => {
+		if (!lastActiveAt) return 'bg-base-300 dark:bg-base-700';
+		const diff = Date.now() / 1000 - lastActiveAt;
+		if (diff < 300) return 'bg-green-500';
+		if (diff < 86400) return 'bg-amber-400';
+		return 'bg-base-300 dark:bg-base-700';
+	};
 
 	$: if (page !== null && orderBy !== null && direction !== null) {
 		getUserList();
@@ -193,6 +281,7 @@
 
 	onMount(async () => {
 		refreshConfig();
+		getStats();
 		groups = (await getGroups(getAccessToken()).catch(() => null)) ?? [];
 	});
 
@@ -205,6 +294,14 @@
 <ConfirmDialog
 	bind:show={showDeleteConfirmDialog}
 	on:confirm={() => withListFocus(listElement, selectedUser.id, deleteUserHandler, searchInput)}
+/>
+
+<ConfirmDialog
+	bind:show={showBulkDeleteConfirm}
+	title={$i18n.t('Delete users')}
+	message={$i18n.t('Delete {{count}} users? This cannot be undone.', { count: selectedIds.length })}
+	confirmLabel={$i18n.t('Delete')}
+	on:confirm={() => bulkAction('delete')}
 />
 
 <AddUserModal
@@ -221,8 +318,61 @@
 	sessionUser={$user}
 	on:save={async () => {
 		getUserList();
+		getStats();
 	}}
 />
+
+<UserDetailDrawer
+	user={drawerUser}
+	sessionUser={$user}
+	isPrimaryAdmin={sessionUserIsPrimaryAdmin}
+	{groups}
+	onEdit={(u) => {
+		drawerUser = null;
+		selectedUser = u;
+		showEditUserModal = true;
+	}}
+	onArchive={(u) => {
+		drawerUser = null;
+		archiveUserHandler(u.id, !u.archived_at);
+	}}
+	onDelete={(u) => {
+		drawerUser = null;
+		selectedUser = u;
+		showDeleteConfirmDialog = true;
+	}}
+	onChanged={() => {
+		getUserList();
+		getStats();
+	}}
+	onClose={() => (drawerUser = null)}
+/>
+
+<UserStats
+	{stats}
+	onSelect={({ role }) => {
+		roleFilter = role ?? '';
+		applyFilters();
+	}}
+/>
+
+<div class="mb-2 flex items-center gap-1 rounded-full bg-base-50 p-0.5 dark:bg-base-850 w-fit">
+	{#each [{ id: 'users', label: $i18n.t('Users') }, { id: 'deleted', label: $i18n.t('Deleted') }] as tab (tab.id)}
+		<button
+			type="button"
+			class="rounded-full px-3 py-1 text-xs font-medium transition-colors {view === tab.id
+				? 'bg-white text-base-900 shadow-sm dark:bg-base-800 dark:text-base-100'
+				: 'text-base-500 hover:text-base-800 dark:text-base-400 dark:hover:text-base-200'}"
+			aria-pressed={view === tab.id}
+			on:click={() => {
+				selectedIds = [];
+				view = tab.id as 'users' | 'deleted';
+			}}
+		>
+			{tab.label}
+		</button>
+	{/each}
+</div>
 
 {#if ($config?.license_metadata?.seats ?? null) !== null && ($config?.user_count ?? 0) > $config?.license_metadata?.seats}
 	<div class=" mt-1 mb-2 text-xs text-red-500">
@@ -239,124 +389,66 @@
 	</div>
 {/if}
 
-{#if users === null || total === null}
-	<div class="my-10">
-		<Spinner className="size-5" />
+{#if view === 'deleted'}
+	<DeletedUsersList />
+{:else if users === null || total === null}
+	<div class="space-y-1 py-4" aria-busy="true">
+		{#each Array(6) as _}
+			<div class="flex items-center gap-3 rounded-xl px-3 py-3">
+				<div class="size-8 animate-pulse rounded-full bg-base-200 dark:bg-base-300/40"></div>
+				<div class="flex-1 space-y-2">
+					<div class="h-3 w-1/3 animate-pulse rounded bg-base-200 dark:bg-base-300/40"></div>
+					<div class="h-2.5 w-1/4 animate-pulse rounded bg-base-200 dark:bg-base-300/40"></div>
+				</div>
+				<div class="h-5 w-16 animate-pulse rounded-full bg-base-200 dark:bg-base-300/40"></div>
+			</div>
+		{/each}
 	</div>
 {:else}
-	<div class="sticky top-0 z-10 bg-base-0 dark:bg-base-900">
-		<div class="flex h-8 items-center gap-1">
-			<div class="sr-only" aria-live="polite" aria-atomic="true">
-				{#if (query || roleFilter || groupFilter || show !== 'active') && total !== null}
-					{total === 0
-						? $i18n.t('No results found')
-						: total === 1
-							? $i18n.t('1 item')
-							: $i18n.t('{{count}} items', { count: total })}
-				{/if}
-			</div>
-			<label
-				class="flex h-full min-w-0 flex-1 items-center gap-2 px-1 text-base-400 dark:text-base-500"
-			>
-				<FileNavIcon name="search" class="size-3.5 shrink-0" />
-				<input
-					class="min-w-0 flex-1 bg-transparent text-[0.8125rem] text-base-800 outline-hidden placeholder:text-base-400 dark:text-base-100 dark:placeholder:text-base-500"
-					bind:this={searchInput}
-					bind:value={query}
-					on:input={handleSearchInput}
-					aria-label={$i18n.t('Search')}
-					placeholder={$i18n.t('Search')}
-				/>
-				{#if query}
-					<button
-						type="button"
-						class="flex size-4 shrink-0 items-center justify-center rounded-full hover:text-base-700 dark:hover:text-base-200"
-						aria-label={$i18n.t('Clear search')}
-						on:click={() => {
-							query = '';
-							handleSearchInput();
-							searchInput?.focus();
-						}}
-					>
-						<XMark className="size-3" strokeWidth="2" />
-					</button>
-				{/if}
-			</label>
+	<UserFilterBar
+		bind:query
+		bind:searchInput
+		{show}
+		{roleFilter}
+		{groupFilter}
+		{groups}
+		{orderBy}
+		{direction}
+		{total}
+		onSearchInput={handleSearchInput}
+		onFiltersChange={(patch) => {
+			if (patch.show !== undefined) show = patch.show;
+			if (patch.roleFilter !== undefined) roleFilter = patch.roleFilter;
+			if (patch.groupFilter !== undefined) groupFilter = patch.groupFilter;
+			if (patch.orderBy !== undefined) orderBy = patch.orderBy;
+			if (patch.direction !== undefined) direction = patch.direction;
+			applyFilters();
+		}}
+		onAddUser={() => (showAddUserModal = !showAddUserModal)}
+	/>
 
-			<div class="flex shrink-0 items-center gap-1">
-				<FilterMenu
-					sections={[
-						{
-							label: $i18n.t('Show'),
-							value: show === 'active' ? '' : show,
-							items: [
-								{ value: '', label: $i18n.t('Active') },
-								{ value: 'archived', label: $i18n.t('Archived') },
-								{ value: 'all', label: $i18n.t('All') }
-							],
-							onChange: (value: string) => {
-								show = value || 'active';
-								applyFilters();
-							}
-						},
-						{
-							label: $i18n.t('Role'),
-							value: roleFilter,
-							items: [
-								{ value: 'admin', label: $i18n.t('Admin') },
-								{ value: 'user', label: $i18n.t('User') },
-								{ value: 'pending', label: $i18n.t('Pending') }
-							],
-							onChange: (value: string) => {
-								roleFilter = value;
-								applyFilters();
-							}
-						},
-						...(groups.length > 0
-							? [
-									{
-										label: $i18n.t('Group'),
-										value: groupFilter,
-										items: groups.map((group) => ({ value: group.id, label: group.name })),
-										onChange: (value: string) => {
-											groupFilter = value;
-											applyFilters();
-										}
-									}
-								]
-							: []),
-						{
-							label: $i18n.t('Sort'),
-							value: orderBy === 'created_at' ? '' : orderBy,
-							items: [
-								{ value: 'name', label: $i18n.t('Name') },
-								{ value: 'email', label: $i18n.t('Email') },
-								{ value: 'role', label: $i18n.t('Role') },
-								{ value: 'last_active_at', label: $i18n.t('Last Active') }
-							],
-							onChange: (value: string) => {
-								orderBy = value || 'created_at';
-								direction = value === 'last_active_at' ? 'desc' : 'asc';
-								page = 1;
-							}
-						}
-					]}
-				/>
+	{#if users.length === 0}
+		<div class="flex flex-col items-center gap-2 py-16 text-center">
+			<UsersIcon className="size-10 text-base-300 dark:text-base-500" />
+			<p class="text-sm font-medium text-base-700 dark:text-base-300">
+				{show === 'archived'
+					? $i18n.t('No archived users')
+					: roleFilter === 'pending'
+						? $i18n.t('No pending users')
+						: query
+							? $i18n.t('No users match your search')
+							: $i18n.t('No users yet')}
+			</p>
+			{#if !query && show !== 'archived' && roleFilter === 'all'}
 				<button
-					type="button"
-					class="relative flex size-6.5 shrink-0 items-center justify-center rounded-full border border-base-100 bg-base-50/60 text-base-500 transition-colors hover:bg-base-100 hover:text-base-900 aria-expanded:bg-base-100 aria-expanded:text-base-900 dark:border-base-850 dark:bg-base-850/50 dark:text-base-400 dark:hover:bg-base-850 dark:hover:text-base-0 dark:aria-expanded:bg-base-850 dark:aria-expanded:text-base-0"
-					aria-label={$i18n.t('Add User')}
-					title={$i18n.t('Add User')}
-					on:click={() => {
-						showAddUserModal = !showAddUserModal;
-					}}
+					class="mt-1 rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-accent-strong"
+					on:click={() => (showAddUserModal = !showAddUserModal)}
 				>
-					<Plus className="size-3.5" strokeWidth="2" />
+					{$i18n.t('Add User')}
 				</button>
-			</div>
+			{/if}
 		</div>
-	</div>
-
+	{:else}
 	<div class="scrollbar-hidden relative whitespace-nowrap overflow-x-auto max-w-full">
 		<table class="w-full text-sm text-start text-base-500 dark:text-base-400 table-auto max-w-full">
 			<!-- Buttons reset text-transform, so the sortable headers get uppercase too. -->
@@ -364,6 +456,16 @@
 				class="text-xs text-base-800 uppercase bg-transparent dark:text-base-200 [&_button]:uppercase"
 			>
 				<tr class=" border-b-[1.5px] border-base-50 dark:border-base-850/30">
+					<th scope="col" class="w-9 px-2 py-1.5">
+						<input
+							type="checkbox"
+							class="size-3.5 cursor-pointer accent-base-900 dark:accent-base-100"
+							checked={allPageSelected}
+							aria-label={$i18n.t('Select all users on this page')}
+							on:change={toggleSelectAll}
+							on:click|stopPropagation
+						/>
+					</th>
 					<th
 						scope="col"
 						class="font-normal select-none"
@@ -418,34 +520,6 @@
 							{/if}
 						</button>
 					</th>
-					<th
-						scope="col"
-						class="font-normal select-none"
-						aria-sort={sortState('email', orderBy, direction)}
-					>
-						<button
-							type="button"
-							class="flex w-full gap-1.5 items-center px-2.5 py-1.5"
-							on:click={() => setSortKey('email')}
-						>
-							{$i18n.t('Email')}
-
-							{#if orderBy === 'email'}
-								<span class="font-normal"
-									>{#if direction === 'asc'}
-										<ChevronUp className="size-2" />
-									{:else}
-										<ChevronDown className="size-2" />
-									{/if}
-								</span>
-							{:else}
-								<span class="invisible">
-									<ChevronUp className="size-2" />
-								</span>
-							{/if}
-						</button>
-					</th>
-
 					<!-- Not sortable: counted per page from each user's memberships. -->
 					<th scope="col" class="px-2.5 py-1.5 font-normal text-start select-none"
 						>{$i18n.t('Groups')}</th
@@ -518,16 +592,34 @@
 			</thead>
 			<tbody bind:this={listElement} class="">
 				{#each users as user (user.id)}
-					<tr class="dark:border-base-850 text-xs">
+					<tr
+						class="dark:border-base-850 text-xs cursor-pointer transition-colors hover:bg-base-50 dark:hover:bg-base-850/40 {selectedIds.includes(
+							user.id
+						)
+							? 'bg-base-50 dark:bg-base-850/60'
+							: ''}"
+						aria-selected={selectedIds.includes(user.id)}
+						on:click={() => (drawerUser = user)}
+					>
+						<td class="px-3 py-1.5 w-9" on:click|stopPropagation>
+							<input
+								type="checkbox"
+								class="size-3.5 cursor-pointer accent-base-900 dark:accent-base-100"
+								checked={selectedIds.includes(user.id)}
+								aria-label={$i18n.t('Select {{name}}', { name: user.name })}
+								on:change={() => toggleUserSelected(user.id)}
+							/>
+						</td>
 						<td class="px-3 py-1.5 font-normal text-base-900 dark:text-base-0 max-w-48">
 							<div class="flex items-center gap-2">
+								<span class="flex shrink-0" on:click|stopPropagation>
 								<ProfilePreview {user} side="right" align="center" sideOffset={6}>
 									<img
 										class="rounded-full size-5.5 object-cover flex-shrink-0"
 										src={`${WEBUI_API_BASE_URL}/users/${user.id}/profile/image`}
 										alt="user"
 										on:error={(e) => {
-											// LICENSE covers this Open WebUI fallback logo.
+											// LICENSE covers this Hazarus fallback logo.
 											// Do not alter, remove, obscure, or replace it except as LICENSE permits:
 											// https://docs.openwebui.com/license.
 											if (!e.currentTarget.src.endsWith('/favicon.png'))
@@ -535,26 +627,25 @@
 										}}
 									/>
 								</ProfilePreview>
+								</span>
 
-								<div class="font-normal truncate">{user.name}</div>
-
-								{#if user.archived_at}
-									<span class="shrink-0 text-base-500 dark:text-base-400"
-										>{$i18n.t('Archived')}</span
-									>
-								{:else if user?.last_active_at && Date.now() / 1000 - user.last_active_at < 180}
-									<div>
-										<span class="relative flex size-1.5">
+								<div class="min-w-0">
+									<div class="flex items-center gap-1.5">
+										<span class="font-normal truncate">{user.name}</span>
+										{#if user.archived_at}
 											<span
-												class="absolute inline-flex h-full w-full motion-safe:animate-ping rounded-full bg-green-400 opacity-75"
-											></span>
-											<span class="relative inline-flex size-1.5 rounded-full bg-green-500"></span>
-										</span>
+												class="shrink-0 rounded-full bg-base-500/10 px-1.5 py-px text-[0.625rem] font-medium text-base-500 dark:bg-base-0/10 dark:text-base-400"
+												>{$i18n.t('Archived')}</span
+											>
+										{/if}
 									</div>
-								{/if}
+									<div class="truncate text-[0.6875rem] text-base-400 dark:text-base-500">
+										{user.email}
+									</div>
+								</div>
 							</div>
 						</td>
-						<td class="px-3 py-1.5 min-w-[5rem] w-20">
+						<td class="px-3 py-1.5 min-w-[5rem] w-20" on:click|stopPropagation>
 							<button
 								class="-ms-1.25 inline-flex items-center rounded-xs px-1.25 py-px text-xs font-normal leading-4 capitalize transition {roleClass(
 									user.role
@@ -568,23 +659,41 @@
 								{$i18n.t(user.role)}
 							</button>
 						</td>
-						<td class=" px-3 py-1.5 max-w-48 truncate"> {user.email} </td>
-						<td class="px-3 py-1.5 tabular-nums">{user.group_ids?.length ?? 0}</td>
+						<td class="px-3 py-1.5 max-w-40">
+							{#if groupLabels(user).length > 0}
+								<span class="truncate">{groupLabels(user)[0]}</span>
+								{#if groupLabels(user).length > 1}
+									<span class="text-base-400 dark:text-base-500"
+										>+{groupLabels(user).length - 1}</span
+									>
+								{/if}
+							{:else}
+								<span class="text-base-300 dark:text-base-700">—</span>
+							{/if}
+						</td>
 						{#if $config?.features?.enable_teams}
 							<td class="px-3 py-1.5 tabular-nums">{user.team_ids?.length ?? 0}</td>
 						{/if}
 
 						<td class=" px-3 py-1.5">
-							<Tooltip
-								content={new Date(user.last_active_at * 1000).toLocaleString($i18n.language, {
-									dateStyle: 'medium',
-									timeStyle: 'long'
-								})}
-							>
-								{dayjs(user.last_active_at * 1000)
-									.locale($i18n.language)
-									.fromNow()}
-							</Tooltip>
+							<div class="flex items-center gap-1.5">
+								<span class="inline-block size-1.5 rounded-full {presenceClass(user.last_active_at)}"
+								></span>
+								<Tooltip
+									content={user.last_active_at
+										? new Date(user.last_active_at * 1000).toLocaleString($i18n.language, {
+												dateStyle: 'medium',
+												timeStyle: 'long'
+											})
+										: $i18n.t('Never')}
+								>
+									{user.last_active_at
+										? dayjs(user.last_active_at * 1000)
+												.locale($i18n.language)
+												.fromNow()
+										: '—'}
+								</Tooltip>
+							</div>
 						</td>
 
 						<td class=" px-3 py-1.5">
@@ -593,7 +702,7 @@
 								.format('LL')}
 						</td>
 
-						<td class="px-3 py-1.5 text-end">
+						<td class="px-3 py-1.5 text-end" on:click|stopPropagation>
 							<div class="flex justify-end w-full">
 								<Dropdown closeOnSelect align="end">
 									<button
@@ -631,7 +740,7 @@
 												</button>
 											{/if}
 
-											{#if user.role !== 'admin'}
+											{#if user.id !== sessionUserId && (user.role !== 'admin' || sessionUserIsPrimaryAdmin)}
 												<button
 													class="flex h-[1.6875rem] w-full cursor-pointer select-none items-center gap-2 rounded-xl bg-transparent px-2 text-[0.8125rem] hover:text-base-900 dark:hover:text-base-100"
 													type="button"
@@ -654,6 +763,7 @@
 			</tbody>
 		</table>
 	</div>
+	{/if}
 
 	<div class=" text-base-500 text-xs mt-1.5 text-end">
 		ⓘ {$i18n.t("Click on the user role button to change a user's role.")}
@@ -663,5 +773,15 @@
 		<Pagination bind:page count={total} perPage={30} />
 	{/if}
 {/if}
+
+<BulkActionBar
+	count={selectedIds.length}
+	{bulkBusy}
+	archivedView={show === 'archived'}
+	onArchive={() => bulkAction(show === 'archived' ? 'restore' : 'archive')}
+	onDelete={() => (showBulkDeleteConfirm = true)}
+	onSetRole={(role) => bulkAction('set_role', role)}
+	onClear={() => (selectedIds = [])}
+/>
 
 <SponsorNotice />

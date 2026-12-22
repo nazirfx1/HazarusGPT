@@ -1094,7 +1094,7 @@
 			fileItem.session_id = sessionId;
 			fileItem.name = uploadedFile.path.split('/').pop() || fileItem.name;
 			fileItem.path = uploadedFile.path;
-			// An image, recording or video keeps pointing at its Open WebUI copy.
+			// An image, recording or video keeps pointing at its Hazarus copy.
 			if (!fileItem.content_type) {
 				fileItem.id = uploadedFile.path;
 				fileItem.url = uploadedFile.path;
@@ -1221,7 +1221,7 @@
 			fileItem.type = 'filesystem';
 			fileItem.upload = file;
 			fileItem.machine_id = $selectedMachineId;
-			// Images, and media the models take as is, are also saved to Open WebUI, which sends them to the model.
+			// Images, and media the models take as is, are also saved to Hazarus, which sends them to the model.
 			if (isRasterImageContentType(file.type) || isNativeMedia(file.type)) {
 				try {
 					const uploadedMedia = await uploadFile(getAccessToken(), file, null, false);
@@ -3153,7 +3153,7 @@
 													content={callActive ? $i18n.t('Call in progress') : $i18n.t('Voice mode')}
 												>
 													<button
-														class=" bg-base-1000 text-base-0 hover:bg-base-900 dark:bg-base-0 dark:text-base-1000 dark:hover:bg-base-100 transition rounded-full p-[0.3125rem] self-center"
+														class=" bg-accent text-white hover:bg-accent-strong dark:bg-accent dark:text-white dark:hover:bg-accent-strong transition rounded-full p-[0.3125rem] self-center"
 														class:call-active={callActive}
 														type="button"
 														on:click={async () => {
@@ -3228,7 +3228,7 @@
 															: `${inputId}-send-message-button`}
 														aria-label={$i18n.t('Send message')}
 														class="{!(prompt === '' && files.length === 0)
-															? 'bg-base-1000 text-base-0 hover:bg-base-900 dark:bg-base-0 dark:text-base-1000 dark:hover:bg-base-100 '
+															? 'bg-accent text-white hover:bg-accent-strong dark:bg-accent dark:hover:bg-accent-strong '
 															: 'text-base-0 bg-base-200 dark:text-base-900 dark:bg-base-700 disabled'} transition rounded-full p-[0.3125rem] self-center"
 														type="submit"
 														disabled={prompt === '' && files.length === 0}

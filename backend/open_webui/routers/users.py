@@ -20,6 +20,7 @@ from open_webui.env import ENABLE_PROFILE_IMAGE_URL_FORWARDING, PROFILE_IMAGE_AL
 from open_webui.internal.db import get_async_session
 from open_webui.models.auths import ApiKey, Auths
 from open_webui.models.config import Config
+from open_webui.models.deleted_users import DeletedUsers
 from open_webui.models.chat_messages import ChatMessages
 from open_webui.models.chats import Chats
 from open_webui.models.files import Files
@@ -28,6 +29,8 @@ from open_webui.models.teams import Teams
 from open_webui.models.oauth_sessions import OAuthSessions
 from open_webui.models.users import (
     InterfaceSettings,
+    UserBulkForm,
+    UserDirectoryStatsResponse,
     UserGroupIdsListResponse,
     UserGroupIdsModel,
     UserInfoListResponse,
@@ -56,6 +59,7 @@ from open_webui.utils.auth import (
     validate_password,
 )
 from open_webui.utils.chat_variables import ChatVariablesError, normalize_user_variables, validate_user_variables
+from open_webui.utils.email_notifications import schedule_account_approved
 from open_webui.utils.misc import validate_email_format
 from open_webui.utils.validate import BACKGROUND_IMAGE_MAX_BYTES, validate_background_image
 from pydantic import BaseModel, ConfigDict, Field
@@ -898,6 +902,130 @@ class UserActiveResponse(UserStatus):
     model_config = ConfigDict(extra='allow')
 
 
+@router.get('/deleted-users', response_model=list)
+async def list_deleted_users(user=Depends(get_admin_user), db: AsyncSession = Depends(get_async_session)):
+    """List deletion tombstones — identities blocked from re-registering."""
+    return [record.model_dump() for record in await DeletedUsers.list_all(db=db)]
+
+
+@router.delete('/deleted-users/{record_id}', response_model=bool)
+async def remove_deleted_user_tombstone(
+    record_id: str, user=Depends(get_admin_user), db: AsyncSession = Depends(get_async_session)
+):
+    """Remove a tombstone so the identity may register again."""
+    if not await DeletedUsers.remove(record_id, db=db):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Tombstone not found.')
+    return True
+
+
+@router.get('/stats', response_model=UserDirectoryStatsResponse)
+async def get_user_directory_stats(
+    user=Depends(get_admin_user), db: AsyncSession = Depends(get_async_session)
+):
+    """Aggregate counters for the admin user directory page."""
+    return await Users.get_directory_stats(db=db)
+
+
+async def _apply_bulk_user_action(request, actor, target_id: str, form: UserBulkForm, first_user, db) -> None:
+    """Apply one bulk action to one user. Raises HTTPException on failure."""
+    if target_id == actor.id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=ERROR_MESSAGES.ACTION_PROHIBITED)
+
+    target = await Users.get_user_by_id(target_id, db=db)
+    if target is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=ERROR_MESSAGES.USER_NOT_FOUND)
+
+    if form.action in ('archive', 'restore'):
+        if first_user and target_id == first_user.id:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=ERROR_MESSAGES.ACTION_PROHIBITED)
+        archived = form.action == 'archive'
+        if (target.archived_at is not None) == archived:
+            return
+        try:
+            await Users.set_archived(target_id, actor.id if archived else None, db=db)
+        except ValueError as e:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e)) from None
+        if request is not None:
+            await publish_event(
+                request,
+                EVENTS.USER_ARCHIVED if archived else EVENTS.USER_RESTORED,
+                actor=actor,
+                subject_id=target_id,
+            )
+        return
+
+    if form.action == 'set_role':
+        if form.role not in ('admin', 'user', 'pending'):
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Invalid role.')
+        if target.role == form.role:
+            return
+        await Users.update_user_by_id(target_id, {'role': form.role}, db=db)
+        if request is not None:
+            await publish_event(
+                request,
+                EVENTS.USER_ROLE_UPDATED,
+                actor=actor,
+                subject_id=target_id,
+                data={'role': form.role},
+            )
+        if target.role == 'pending' and form.role in ('user', 'admin'):
+            updated = await Users.get_user_by_id(target_id, db=db)
+            if updated:
+                schedule_account_approved(updated)
+        return
+
+    # delete — same rules as delete_user_by_id
+    if first_user and target_id == first_user.id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=ERROR_MESSAGES.ACTION_PROHIBITED)
+    if target.role == 'admin' and (not first_user or actor.id != first_user.id):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=ERROR_MESSAGES.ACTION_PROHIBITED)
+
+    chat_ids = await Chats.get_chat_ids_by_user_id(target_id, db=db)
+    await DeletedUsers.record(target.email, name=target.name, oauth=target.oauth, deleted_by=actor.id, db=db)
+    result = await Auths.delete_auth_by_id(target_id, db=db)
+    if not result:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=ERROR_MESSAGES.DELETE_USER_ERROR,
+        )
+    if request is not None:
+        for chat_id in chat_ids:
+            await stop_item_runs(request.app.state.redis, chat_id)
+        await publish_event(
+            request,
+            EVENTS.USER_DELETED,
+            actor=actor,
+            subject_id=target_id,
+        )
+
+
+async def apply_bulk_user_action(request, actor, form: UserBulkForm, db) -> list[dict]:
+    """Apply a bulk action per user; failures are reported per item, not fatal."""
+    first_user = await Users.get_first_user(db=db)
+    results = []
+    for target_id in form.user_ids:
+        try:
+            await _apply_bulk_user_action(request, actor, target_id, form, first_user, db)
+            results.append({'id': target_id, 'ok': True, 'error': None})
+        except HTTPException as e:
+            results.append({'id': target_id, 'ok': False, 'error': e.detail})
+        except Exception:
+            log.exception(f'Bulk user action {form.action} failed for {target_id}')
+            results.append({'id': target_id, 'ok': False, 'error': 'Action failed.'})
+    return results
+
+
+@router.post('/bulk')
+async def bulk_user_action(
+    request: Request,
+    form: UserBulkForm,
+    user=Depends(get_admin_user),
+    db: AsyncSession = Depends(get_async_session),
+):
+    """Apply archive/restore/delete/set_role to up to 200 users at once."""
+    return {'results': await apply_bulk_user_action(request, user, form, db)}
+
+
 @router.get('/{user_id}', response_model=UserActiveResponse)
 async def get_user_by_id(user_id: str, user=Depends(get_admin_user), db: AsyncSession = Depends(get_async_session)):
 
@@ -1248,6 +1376,8 @@ async def update_user_by_id(
                     subject_id=user_id,
                     data={'role': updated_user.role},
                 )
+                if user.role == 'pending' and updated_user.role in ('user', 'admin'):
+                    schedule_account_approved(updated_user)
 
             if form_data.password:
                 await publish_event(
@@ -1281,22 +1411,36 @@ async def delete_user_by_id(
     # Prevent deletion of the primary admin user
     try:
         first_user = await Users.get_first_user(db=db)
-        if first_user and user_id == first_user.id:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail=ERROR_MESSAGES.ACTION_PROHIBITED,
-            )
-    except HTTPException:
-        raise
     except Exception as e:
         log.error(f'Error checking primary admin status: {e}')
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail='Could not verify primary admin status.',
         )
+    if first_user and user_id == first_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=ERROR_MESSAGES.ACTION_PROHIBITED,
+        )
 
     if user.id != user_id:
         chat_ids = await Chats.get_chat_ids_by_user_id(user_id, db=db)
+        target_user = await Users.get_user_by_id(user_id, db=db)
+        if target_user:
+            # Only the primary admin may delete other admin accounts.
+            if target_user.role == 'admin' and (not first_user or user.id != first_user.id):
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail=ERROR_MESSAGES.ACTION_PROHIBITED,
+                )
+            # Tombstone the identity so it cannot silently re-register.
+            await DeletedUsers.record(
+                target_user.email,
+                name=target_user.name,
+                oauth=target_user.oauth,
+                deleted_by=user.id,
+                db=db,
+            )
         result = await Auths.delete_auth_by_id(user_id, db=db)
 
         if result:

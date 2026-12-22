@@ -1068,11 +1068,11 @@
 
 									{#if !textSearch}
 										<div class="text-xs text-base-500 mt-1">
-											<!-- LICENSE covers this Open WebUI wordmark.
+											<!-- LICENSE covers this Hazarus wordmark.
 										Do not alter, remove, obscure, or replace it except as LICENSE permits:
 										https://docs.openwebui.com/license. -->
 											{$i18n.t(
-												'External vectors must be generated with the same embedding model configured in Open WebUI.'
+												'External vectors must be generated with the same embedding model configured in HazarusGPT.'
 											)}
 										</div>
 									{/if}
@@ -1170,7 +1170,7 @@
 							{/if}
 
 							<button
-								class="flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-base-900 px-2.5 text-xs font-normal text-base-0 transition hover:bg-base-1000 disabled:opacity-60 dark:bg-base-100 dark:text-base-900 dark:hover:bg-base-0 disabled:cursor-not-allowed"
+								class="flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-accent px-2.5 text-xs font-normal text-white transition hover:bg-accent-strong disabled:opacity-60 dark:bg-accent dark:text-white dark:hover:bg-accent-strong disabled:cursor-not-allowed"
 								type="submit"
 								disabled={creating ||
 									(connectionMode

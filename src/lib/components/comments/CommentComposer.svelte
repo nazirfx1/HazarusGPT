@@ -222,7 +222,7 @@
 						type="button"
 						aria-label={$i18n.t(submitLabel)}
 						title={$i18n.t(submitLabel)}
-						class="flex h-6 shrink-0 items-center justify-center bg-base-1000 text-base-0 transition hover:bg-base-900 disabled:bg-base-200 disabled:text-base-500 dark:bg-base-0 dark:text-base-1000 dark:hover:bg-base-100 dark:disabled:bg-base-600 dark:disabled:text-base-850 {submitLabel ===
+						class="flex h-6 shrink-0 items-center justify-center bg-accent text-white transition hover:bg-accent-strong disabled:bg-base-200 disabled:text-base-500 dark:bg-accent dark:text-white dark:hover:bg-accent-strong dark:disabled:bg-base-600 dark:disabled:text-base-850 {submitLabel ===
 						'Save'
 							? 'rounded-md px-2 text-xs'
 							: 'size-6 rounded-full'}"

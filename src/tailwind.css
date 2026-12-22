@@ -30,6 +30,35 @@
 	--color-gray-850: oklch(0.27 0 0);
 	--color-gray-900: oklch(0.18 0 0);
 	--color-gray-950: oklch(0.14 0 0);
+
+	/* Hazarus brand palette */
+	--color-brand-red: #dc2626;
+	--color-brand-red-deep: #991b1b;
+	--color-brand-obsidian: #09090b;
+	--color-brand-graphite: #18181b;
+	--color-brand-edge: #27272a;
+	--color-brand-soft: #f4f4f5;
+
+	/* HazarusGPT red scale (anchored on brand red #dc2626) */
+	--color-brand-red-50: #fef2f2;
+	--color-brand-red-100: #fee2e2;
+	--color-brand-red-200: #fecaca;
+	--color-brand-red-300: #fca5a5;
+	--color-brand-red-400: #f87171;
+	--color-brand-red-500: #ef4444;
+	--color-brand-red-600: #dc2626;
+	--color-brand-red-700: #b91c1c;
+	--color-brand-red-800: #991b1b;
+	--color-brand-red-900: #7f1d1d;
+	--color-brand-red-950: #450a0a;
+
+	/* Semantic brand accents — interactive color across the app */
+	--color-accent: #dc2626;
+	--color-accent-strong: #b91c1c;
+	--color-accent-soft: color-mix(in oklab, #dc2626 12%, transparent);
+	--color-ink: #0a0a0a;
+	--color-paper: #ffffff;
+	--color-smoke: #f5f5f4;
 }
 
 /*
@@ -98,6 +127,10 @@
 		--app-base-900: color-mix(in oklab, var(--app-fg) 0%, var(--app-bg));
 		--app-base-950: color-mix(in oklab, var(--app-bg), black 20%);
 		--app-base-1000: color-mix(in oklab, var(--app-bg), black 60%);
+
+		/* Brighter accent on dark surfaces */
+		--color-accent: #ef4444;
+		--color-accent-strong: #f87171;
 	}
 }
 
@@ -107,7 +140,7 @@
 		--tw-prose-body: var(--app-base-700, oklch(37.3% 0.034 259.733));
 		--tw-prose-headings: var(--app-base-900, oklch(21% 0.034 264.665));
 		--tw-prose-lead: var(--app-base-600, oklch(44.6% 0.03 256.802));
-		--tw-prose-links: var(--app-base-900, oklch(21% 0.034 264.665));
+		--tw-prose-links: var(--color-accent);
 		--tw-prose-bold: var(--app-base-900, oklch(21% 0.034 264.665));
 		--tw-prose-counters: var(--app-base-500, oklch(55.1% 0.027 264.364));
 		--tw-prose-bullets: var(--app-base-300, oklch(87.2% 0.01 258.338));
@@ -124,7 +157,7 @@
 		--tw-prose-invert-body: var(--app-base-300, oklch(87.2% 0.01 258.338));
 		--tw-prose-invert-headings: var(--app-base-0, #fff);
 		--tw-prose-invert-lead: var(--app-base-400, oklch(70.7% 0.022 261.325));
-		--tw-prose-invert-links: var(--app-base-0, #fff);
+		--tw-prose-invert-links: var(--color-accent);
 		--tw-prose-invert-bold: var(--app-base-0, #fff);
 		--tw-prose-invert-counters: var(--app-base-400, oklch(70.7% 0.022 261.325));
 		--tw-prose-invert-bullets: var(--app-base-600, oklch(44.6% 0.03 256.802));
@@ -194,14 +227,14 @@
 	}
 
 	input[type='checkbox'] {
-		@apply appearance-none size-3.5 align-middle bg-base-0 border border-base-300 rounded transition cursor-pointer focus:ring-2 focus:ring-blue-500 focus:outline-none dark:bg-base-800 dark:border-base-600 self-center;
+		@apply appearance-none size-3.5 align-middle bg-base-0 border border-base-300 rounded transition cursor-pointer focus:ring-2 focus:ring-brand-red focus:outline-none dark:bg-base-800 dark:border-base-600 self-center;
 		/* Center the custom mark */
 		display: inline-block;
 		position: relative;
 	}
 
 	input[type='checkbox']:checked {
-		@apply bg-blue-600 border-blue-600;
+		@apply bg-brand-red border-brand-red;
 	}
 
 	input[type='checkbox']:after {

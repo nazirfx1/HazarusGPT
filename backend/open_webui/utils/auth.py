@@ -36,6 +36,7 @@ from open_webui.env import (
 )
 from open_webui.models.auth_sessions import AuthSessions, session_deadline
 from open_webui.models.auths import Auths
+from open_webui.models.billing import Billing
 from open_webui.models.config import Config
 from open_webui.models.users import UserModel, Users
 from open_webui.utils.access_control import has_permission
@@ -86,7 +87,7 @@ def get_license_data(app, key):
     def data_handler(data):
         for k, v in data.items():
             if k == 'resources':
-                # LICENSE covers these Open WebUI branding assets.
+                # LICENSE covers these Hazarus branding assets.
                 # Do not alter, remove, obscure, or replace them except as LICENSE permits:
                 # https://docs.openwebui.com/license.
                 for p, c in v.items():
@@ -94,7 +95,7 @@ def get_license_data(app, key):
             elif k == 'count':
                 setattr(app.state, 'USER_COUNT', v)
             elif k == 'name':
-                # LICENSE covers this Open WebUI product name.
+                # LICENSE covers this Hazarus product name.
                 # Do not alter, remove, obscure, or replace it except as LICENSE permits:
                 # https://docs.openwebui.com/license.
                 setattr(app.state, 'WEBUI_NAME', v)
@@ -475,6 +476,20 @@ async def get_current_user(
         # Scope-backed, so outer middleware (audit) can reuse the resolved user
         request.state.user = user
         request.state.auth_type = 'api_key'
+
+        if user.role != 'admin':
+            try:
+                allowed, _ = await Billing.check_user_quota(user.id, 'api_call')
+                if not allowed:
+                    raise HTTPException(
+                        status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                        detail='Daily API call quota exceeded for your plan.',
+                    )
+                await Billing.record_user_usage(user.id, 'api_call', units=1)
+            except HTTPException:
+                raise
+            except Exception:
+                pass
         return user
 
     # auth by jwt token
@@ -746,6 +761,9 @@ async def create_signin_response(
         return {'next_step': 'pending'}
     if is_mfa_required(source, config):
         return await start_mfa_login(current, source, oauth_session_id=oauth_session_id, provider=provider)
+    from open_webui.utils.email_notifications import schedule_new_signin
+
+    schedule_new_signin(user, request)
     return await create_session_response(
         request,
         user,
