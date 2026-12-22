@@ -32,7 +32,7 @@
 	};
 	// Settings search reads these keys from the locale file, which i18n:parse cannot see: $i18n.t('settings.personal.about.sections.community.title')
 	const communityLinks = [
-		['GitHub', 'https://github.com/open-webui/open-webui'],
+		['GitHub', 'https://github.com/nazirfx1/HazarusGPT'],
 		['Enterprise', 'https://docs.openwebui.com/enterprise'],
 		['Careers', 'https://careers.openwebui.com/'],
 		['Sponsor', 'https://github.com/sponsors/open-webui'],
