@@ -6,7 +6,7 @@
 	/>
 </svelte:head>
 
-<div class="min-h-dvh bg-base-50 text-base-800 dark:bg-base-1000 dark:text-base-100">
+<div class="h-full w-full overflow-y-auto bg-base-50 text-base-800 dark:bg-base-1000 dark:text-base-100">
 	<header
 		class="border-b border-base-200 bg-base-0/80 backdrop-blur dark:border-base-800 dark:bg-base-900/60"
 	>
