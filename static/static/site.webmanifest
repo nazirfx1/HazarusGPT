@@ -1,6 +1,6 @@
 {
-  "name": "Hazarus",
-  "short_name": "Hazarus",
+  "name": "HazarusGPT",
+  "short_name": "HazarusGPT",
   "icons": [
     {
       "src": "/static/web-app-manifest-192x192.png",
@@ -15,7 +15,7 @@
       "purpose": "maskable"
     }
   ],
-  "theme_color": "#09090b",
-  "background_color": "#09090b",
+  "theme_color": "#0a0a0a",
+  "background_color": "#0a0a0a",
   "display": "standalone"
 }

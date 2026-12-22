@@ -162,7 +162,7 @@
 			{#if data.mode !== 'url' && supported}
 				<button
 					type="submit"
-					class="flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-base-900 px-2.5 text-xs font-normal text-base-0 transition hover:bg-base-1000 disabled:opacity-60 dark:bg-base-100 dark:text-base-900 dark:hover:bg-base-0"
+					class="flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-accent px-2.5 text-xs font-normal text-white transition hover:bg-accent-strong disabled:opacity-60 dark:bg-accent dark:text-white dark:hover:bg-accent-strong"
 					>{$i18n.t('Submit')}</button
 				>
 			{/if}

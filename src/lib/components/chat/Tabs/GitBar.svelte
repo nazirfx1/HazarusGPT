@@ -1324,7 +1324,7 @@
 										<button
 											type="submit"
 											class="min-w-0 flex-1 h-6 px-2 truncate rounded-lg text-[0.6875rem] font-normal transition-colors duration-75 {canCommit
-												? 'bg-base-900 dark:bg-base-0 text-base-0 dark:text-base-1000 hover:bg-base-800 dark:hover:bg-base-0/90'
+												? 'bg-accent dark:bg-accent text-white dark:text-white hover:bg-accent-strong dark:hover:bg-accent-strong'
 												: 'bg-base-100 dark:bg-base-0/6 text-base-400 dark:text-base-600 cursor-default'}"
 											disabled={busy || !canCommit}
 										>
@@ -1345,7 +1345,7 @@
 												<button
 													type="button"
 													class="flex shrink-0 items-center gap-1 h-6 px-2 rounded-lg text-[0.6875rem] font-normal transition-colors duration-75 {canCommit
-														? 'bg-base-900 dark:bg-base-0 text-base-0 dark:text-base-1000 hover:bg-base-800 dark:hover:bg-base-0/90'
+														? 'bg-accent dark:bg-accent text-white dark:text-white hover:bg-accent-strong dark:hover:bg-accent-strong'
 														: 'bg-base-100 dark:bg-base-0/6 text-base-400 dark:text-base-600 cursor-default'}"
 													aria-label={pushLabel}
 													disabled={busy || !canCommit}
@@ -1373,7 +1373,7 @@
 													on:click={() => selectCommit(commit)}
 												>
 													{#if index < status.ahead}<span
-															class="w-1.5 h-1.5 rounded-full bg-blue-500 dark:bg-blue-400 shrink-0"
+															class="w-1.5 h-1.5 rounded-full bg-accent dark:bg-brand-red-400 shrink-0"
 															title={$i18n.t('Unpushed')}
 														></span>{/if}
 													<div class="flex flex-col min-w-0 flex-1">

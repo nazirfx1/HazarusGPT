@@ -34,7 +34,7 @@
 <div class="ms-auto flex shrink-0 items-center gap-1">
 	{#if dirty}
 		<button
-			class="me-0.5 flex h-6.5 items-center gap-1.5 rounded-full bg-base-900 px-3 text-xs text-base-0 transition hover:bg-base-1000 disabled:opacity-60 dark:bg-base-100 dark:text-base-900 dark:hover:bg-base-0"
+			class="me-0.5 flex h-6.5 items-center gap-1.5 rounded-full bg-accent px-3 text-xs text-white transition hover:bg-accent-strong disabled:opacity-60 dark:bg-accent dark:text-white dark:hover:bg-accent-strong"
 			type="button"
 			disabled={saving}
 			on:click={saveHandler}

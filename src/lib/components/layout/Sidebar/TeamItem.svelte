@@ -109,7 +109,7 @@
 
 	const rowState = (current: boolean) =>
 		current
-			? 'bg-base-1000/[0.035] dark:bg-base-0/[0.045]'
+			? 'bg-accent-soft'
 			: 'hover:bg-base-100 dark:hover:bg-base-900';
 </script>
 

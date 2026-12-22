@@ -905,8 +905,8 @@
 				id="folder-{folderId}-button"
 				class="relative w-full py-1 px-1.5 rounded-xl flex items-center gap-1.5 transition {current
 					? ($settings?.highContrastMode ?? false)
-						? 'bg-base-1000/[0.035] dark:bg-base-0/[0.06]'
-						: 'bg-base-1000/[0.035] dark:bg-base-0/[0.045]'
+						? 'bg-accent-soft'
+						: 'bg-accent-soft'
 					: 'hover:bg-base-100 dark:hover:bg-base-900'}"
 				on:click|stopPropagation
 			>

@@ -467,12 +467,12 @@
 			: ''} {variant === 'workspace' ? 'rounded-xl' : ''}
 			{selected || active
 			? viewMode === 'grid'
-				? 'bg-blue-50 dark:bg-blue-500/15'
+				? 'bg-brand-red-50 dark:bg-brand-red-500/15'
 				: 'bg-base-100 dark:bg-base-0/8'
 			: viewMode === 'grid'
 				? ''
 				: 'hover:bg-base-100 dark:hover:bg-base-0/10'}
-			{dragOverFolder ? 'bg-blue-50 dark:bg-blue-500/15 ring-2 ring-blue-500/60 ring-inset' : ''}"
+			{dragOverFolder ? 'bg-brand-red-50 dark:bg-brand-red-500/15 ring-2 ring-accent/60 ring-inset' : ''}"
 		role="presentation"
 		on:dragover={(e) => {
 			if (entry.type !== 'directory') return;

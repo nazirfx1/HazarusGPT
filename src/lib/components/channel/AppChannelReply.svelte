@@ -68,7 +68,7 @@
 		</p>{/if}
 	{#if error}<p role="alert" class="text-red-600">{error}</p>{/if}
 	{#if reply?.type === 'download'}<button
-			class="focus-ring flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-base-900 px-2.5 text-xs font-normal text-base-0 transition hover:bg-base-1000 disabled:opacity-60 dark:bg-base-100 dark:text-base-900 dark:hover:bg-base-0"
+			class="focus-ring flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-accent px-2.5 text-xs font-normal text-white transition hover:bg-accent-strong disabled:opacity-60 dark:bg-accent dark:text-white dark:hover:bg-accent-strong"
 			on:click={download}>Download {reply.filename}</button
 		>{/if}
 	{#if reply?.actions?.length}
@@ -88,7 +88,7 @@
 						disabled={busy}
 						class="focus-ring flex h-7 max-w-full shrink-0 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-normal transition disabled:cursor-not-allowed disabled:opacity-60 {index ===
 						0
-							? 'bg-base-900 text-base-0 hover:bg-base-1000 dark:bg-base-100 dark:text-base-900 dark:hover:bg-base-0'
+							? 'bg-accent text-white hover:bg-accent-strong dark:bg-accent dark:text-white dark:hover:bg-accent-strong'
 							: 'hover:bg-base-100 dark:hover:bg-base-850'}"
 						on:click={() => item.action_id && action(item.action_id)}>{item.label}</button
 					>

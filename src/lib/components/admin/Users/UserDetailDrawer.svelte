@@ -70,7 +70,7 @@
 
 	const roleClass = (role: string) => {
 		if (role === 'admin') {
-			return 'text-[#5e6ad2] bg-[#5e6ad2]/[0.18] dark:text-[#919eff]';
+			return 'text-brand-red-700 bg-brand-red-500/[0.18] dark:text-brand-red-300';
 		}
 		if (role === 'user') {
 			return 'text-emerald-600 bg-emerald-500/[0.18] dark:text-emerald-400';

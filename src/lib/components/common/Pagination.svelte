@@ -44,7 +44,7 @@
 							<Pagination.Page
 								{page}
 								aria-current={page.value === currentPage ? 'page' : undefined}
-								class="inline-flex h-6 min-w-6 items-center justify-center rounded-lg px-1.5 text-xs tabular-nums text-base-500 transition-colors hover:text-base-900 disabled:cursor-not-allowed disabled:opacity-50 data-selected:bg-base-1000/[0.04] data-selected:text-base-900 dark:text-base-400 dark:hover:text-base-0 dark:data-selected:bg-base-0/[0.06] dark:data-selected:text-base-0"
+								class="inline-flex h-6 min-w-6 items-center justify-center rounded-lg px-1.5 text-xs tabular-nums text-base-500 transition-colors hover:text-base-900 disabled:cursor-not-allowed disabled:opacity-50 data-selected:bg-accent-soft data-selected:text-accent-strong dark:text-base-400 dark:hover:text-base-0 dark:data-selected:text-brand-red-300"
 							>
 								{page.value}
 							</Pagination.Page>

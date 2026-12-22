@@ -48,7 +48,7 @@
 	class="flex w-80 max-w-full items-start gap-2.5 rounded-2xl border border-base-100 bg-base-0 p-3 font-primary text-[0.8125rem] text-base-800 shadow-lg shadow-black/5 dark:border-base-800 dark:bg-base-850 dark:text-base-100 dark:shadow-black/30"
 >
 	<span class="flex h-[1lh] shrink-0 items-center">
-		<ArrowUpCircle className="size-4 text-blue-500" strokeWidth="2" />
+		<ArrowUpCircle className="size-4 text-accent" strokeWidth="2" />
 	</span>
 
 	<div class="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -147,7 +147,7 @@
 							<div
 								class="mb-2 text-[0.6875rem] font-normal uppercase tracking-wide {section.title ===
 								'added'
-									? 'text-blue-600 dark:text-blue-300'
+									? 'text-accent-strong dark:text-brand-red-300'
 									: section.title === 'fixed'
 										? 'text-green-600 dark:text-green-300'
 										: section.title === 'changed'

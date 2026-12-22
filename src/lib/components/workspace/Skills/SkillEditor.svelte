@@ -630,7 +630,7 @@
 					>
 					{#if !disabled}<button
 							type="button"
-							class="flex h-7 items-center rounded-lg bg-base-900 px-2.5 text-xs text-base-0 transition hover:bg-base-1000 dark:bg-base-100 dark:text-base-900 dark:hover:bg-base-0"
+							class="flex h-7 items-center rounded-lg bg-accent px-2.5 text-xs text-white transition hover:bg-accent-strong dark:bg-accent dark:text-white dark:hover:bg-accent-strong"
 							on:click={setProductionVersion}>{$i18n.t('Set as Production')}</button
 						>{/if}
 				</div>
@@ -646,7 +646,7 @@
 					bind:value={commitMessage}
 				/>
 				<button
-					class="flex h-7 items-center gap-1.5 rounded-lg bg-base-900 px-2.5 text-xs text-base-0 transition hover:bg-base-1000 disabled:opacity-60 dark:bg-base-100 dark:text-base-900 dark:hover:bg-base-0"
+					class="flex h-7 items-center gap-1.5 rounded-lg bg-accent px-2.5 text-xs text-white transition hover:bg-accent-strong disabled:opacity-60 dark:bg-accent dark:text-white dark:hover:bg-accent-strong"
 					type="submit"
 					disabled={loading || !fileEditor}
 				>

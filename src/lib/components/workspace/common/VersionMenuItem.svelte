@@ -73,7 +73,7 @@
 			</Tooltip>
 		{/if}
 		{#if status && entry}<span class="shrink-0 text-[0.625rem] text-base-400">{status}</span>{/if}
-		{#if selected}<Check className="size-3.5 shrink-0 text-blue-500" />{/if}
+		{#if selected}<Check className="size-3.5 shrink-0 text-accent" />{/if}
 	</button>
 	{#if onDelete || deleteDisabledReason}
 		<Dropdown bind:show={showActions} align="end">

@@ -733,7 +733,7 @@
 												</p>
 												<a
 													href={devResetUrl}
-													class="mt-1 block break-all text-xs text-blue-600 underline dark:text-blue-400"
+													class="mt-1 block break-all text-xs text-accent-strong underline dark:text-brand-red-400"
 													>{devResetUrl}</a
 												>
 											</div>
