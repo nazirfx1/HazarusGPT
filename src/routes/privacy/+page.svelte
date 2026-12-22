@@ -271,21 +271,13 @@
 				<ul>
 					<li>
 						<a
-							href="https://github.com/nazirfx1/HazarusGPT/issues"
-							target="_blank"
-							rel="noopener noreferrer"
-							>GitHub Issues</a
-						>
-					</li>
-					<li>
-						<a
 							href="https://hazarus.softlinksolution.org"
 							target="_blank"
 							rel="noopener noreferrer"
 							>https://hazarus.softlinksolution.org</a
 						>
 					</li>
-					<li>Softlink Solutions — see the project repository for additional contact details.</li>
+					<li>Softlink Solutions — via the website above.</li>
 				</ul>
 			</section>
 		</div>
@@ -307,25 +299,11 @@
 					>Terms of Use</a
 				>
 				<a
-					href="https://github.com/nazirfx1/HazarusGPT"
-					target="_blank"
-					rel="noopener noreferrer"
-					class="text-base-600 transition hover:text-accent dark:text-base-300 dark:hover:text-accent"
-					>GitHub</a
-				>
-				<a
 					href="https://hazarus.softlinksolution.org"
 					target="_blank"
 					rel="noopener noreferrer"
 					class="text-base-600 transition hover:text-accent dark:text-base-300 dark:hover:text-accent"
 					>Website</a
-				>
-				<a
-					href="https://github.com/nazirfx1/HazarusGPT/issues"
-					target="_blank"
-					rel="noopener noreferrer"
-					class="text-base-600 transition hover:text-accent dark:text-base-300 dark:hover:text-accent"
-					>Contact</a
 				>
 			</nav>
 		</div>

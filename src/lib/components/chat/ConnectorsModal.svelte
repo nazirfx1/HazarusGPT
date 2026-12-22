@@ -199,11 +199,9 @@
 					<!-- LICENSE covers this Hazarus wordmark.
 					Do not alter, remove, obscure, or replace it except as LICENSE permits:
 					https://docs.openwebui.com/license. -->
-					{$i18n.t('HazarusGPT can use tools provided by any OpenAPI server.')} <br /><a
-						class="underline"
-						href="https://github.com/open-webui/openapi-servers"
-						target="_blank">{$i18n.t('Learn more about OpenAPI tool servers.')}</a
-					>
+					{$i18n.t('HazarusGPT can use tools provided by any OpenAPI server.')} <br />{$i18n.t(
+						'Learn more about OpenAPI tool servers.'
+					)}
 				</div>
 				<div class=" text-sm dark:text-base-300 mb-1">
 					{#each selectedToolServers as toolServer}

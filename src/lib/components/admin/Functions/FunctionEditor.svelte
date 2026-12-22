@@ -130,8 +130,8 @@
 	const filterBoilerplate = `"""
 title: Example Filter
 author: open-webui
-author_url: https://github.com/open-webui
-funding_url: https://github.com/open-webui
+author_url: https://hazarus.softlinksolution.org
+funding_url: https://hazarus.softlinksolution.org
 version: 0.1
 """
 
@@ -206,8 +206,8 @@ class Filter:
 	const eventBoilerplate = `"""
 title: Example Event
 author: open-webui
-author_url: https://github.com/open-webui
-funding_url: https://github.com/open-webui
+author_url: https://hazarus.softlinksolution.org
+funding_url: https://hazarus.softlinksolution.org
 version: 0.1
 """
 

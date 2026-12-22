@@ -32,13 +32,9 @@
 	};
 	// Settings search reads these keys from the locale file, which i18n:parse cannot see: $i18n.t('settings.personal.about.sections.community.title')
 	const communityLinks = [
-		['GitHub', 'https://github.com/nazirfx1/HazarusGPT'],
-		['Enterprise', 'https://docs.openwebui.com/enterprise'],
-		['Careers', 'https://careers.openwebui.com/'],
-		['Sponsor', 'https://github.com/sponsors/open-webui'],
-		['Discord', 'https://discord.gg/5rJgQTnV4s'],
-		['Reddit', 'https://www.reddit.com/r/OpenWebUI/'],
-		['X', 'https://x.com/OpenWebUI']
+		['Website', 'https://hazarus.softlinksolution.org'],
+		['Terms of Use', '/terms'],
+		['Privacy Policy', '/privacy']
 	];
 
 	// $i18n.t('Emoji graphics provided by')
@@ -48,15 +44,13 @@
 		{
 			name: 'Twemoji',
 			version: '',
-			license: 'CC-BY-4.0',
-			url: 'https://github.com/jdecked/twemoji'
+			license: 'CC-BY-4.0'
 		},
-		{ name: 'Inter', version: '', license: 'OFL-1.1', url: 'https://github.com/rsms/inter' },
+		{ name: 'Inter', version: '', license: 'OFL-1.1' },
 		{
 			name: 'Vazirmatn',
 			version: '',
-			license: 'OFL-1.1',
-			url: 'https://github.com/rastikerdar/vazirmatn'
+			license: 'OFL-1.1'
 		}
 	].sort((a, b) => a.name.replace('@', '').localeCompare(b.name.replace('@', '')));
 
@@ -111,29 +105,23 @@
 							{#if version.latest === null}
 								<span>{$i18n.t('Could not check for updates')}</span>
 							{:else}
-								<a
+								<span
 									class={($settings?.highContrastMode ?? false)
 										? 'inline-flex min-h-6 items-center'
 										: ''}
-									href="https://github.com/open-webui/open-webui/releases/tag/v{version.latest}"
-									target="_blank"
 								>
 									{updateAvailable === null
 										? $i18n.t('Checking for updates...')
 										: updateAvailable
 											? `(v${version.latest} ${$i18n.t('available!')})`
 											: $i18n.t('(latest)')}
-								</a>
+								</span>
 							{/if}
 						{/if}
 
 						<span class="text-base-400 dark:text-base-600">
 							· {$i18n.t('Released under the')}
-							<a
-								class="hover:text-base-500"
-								href="https://github.com/open-webui/open-webui/blob/main/LICENSE"
-								target="_blank">HazarusGPT License</a
-							>
+							<span class="hover:text-base-500">HazarusGPT License</span>
 						</span>
 					</div>
 				</div>
@@ -202,23 +190,18 @@
 					{$i18n.t('Third-party notices')}
 				</summary>
 				<div class="mt-1 flex flex-wrap gap-x-2.5 gap-y-0.5 text-[10px]">
-					{#each licenses as { name, version, license, url }}
-						<a class="hover:text-base-500" href={url} target="_blank"
-							>{name}{version ? ` ${version}` : ''}{license ? ` · ${license}` : ''}</a
-						>
+					{#each licenses as { name, version, license }}
+						<span>{name}{version ? ` ${version}` : ''}{license ? ` · ${license}` : ''}</span>
 					{/each}
 				</div>
-				<a
-					class="mt-2 block w-fit text-[10px] hover:text-base-500"
-					href="https://github.com/open-webui/open-webui"
-					target="_blank"
-					>{$i18n.t('Full license texts ship with HazarusGPT and alongside each package.')}</a
-				>
+				<p class="mt-2 text-[10px]">
+					{$i18n.t('Full license texts ship with HazarusGPT and alongside each package.')}
+				</p>
 			</details>
 
 			<div class="text-xs text-base-400 dark:text-base-600">
 				{$i18n.t('Created by')}
-				<a href="https://github.com/tjbck" target="_blank">Tim J. Baek</a>
+				Tim J. Baek
 				<span aria-hidden="true">·</span>
 				Per aspera ad astra
 			</div>
@@ -229,10 +212,10 @@
 				https://docs.openwebui.com/license. -->
 				{$i18n.t('Copyright (c)')}
 				{new Date().getFullYear()}
-				<a href="https://openwebui.com" target="_blank" class="underline">HazarusGPT Inc.</a>
-				<a href="https://github.com/open-webui/open-webui/blob/main/LICENSE" target="_blank"
-					>{$i18n.t('All rights reserved.')}</a
+				<a href="https://hazarus.softlinksolution.org" target="_blank" class="underline"
+					>HazarusGPT Inc.</a
 				>
+				<span>{$i18n.t('All rights reserved.')}</span>
 			</div>
 
 			<!-- LICENSE covers this Hazarus logo.

@@ -805,11 +805,10 @@
 						</button>
 					</div>
 					<div class="mt-1 {linkedHelpClass}">
-						<a href="https://github.com/SYSTRAN/faster-whisper" target="_blank">
-							{$i18n.t(
-								'Click here to learn more about faster-whisper and see the available models.'
-							)}
-						</a>
+						{$i18n.t('Learn more about faster-whisper and see the')}
+						<a href="https://huggingface.co/Systran" target="_blank" class="underline"
+							>{$i18n.t('available models')}.</a
+						>
 					</div>
 				</AdminSettingField>
 			{/if}
@@ -983,9 +982,9 @@
 					</datalist>
 					<div class="mt-1 {linkedHelpClass}">
 						{$i18n.t('To learn more about SpeechT5,')}
-						<a href="https://github.com/microsoft/SpeechT5" target="_blank">
-							{$i18n.t('click here')}.
-						</a>
+						<a href="https://huggingface.co/microsoft/speecht5_tts" target="_blank" class="underline"
+							>{$i18n.t('click here')}.</a
+						>
 						{$i18n.t('To see the available CMU Arctic speaker embeddings,')}
 						<a href="https://huggingface.co/datasets/Matthijs/cmu-arctic-xvectors" target="_blank">
 							{$i18n.t('click here')}.

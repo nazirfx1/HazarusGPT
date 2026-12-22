@@ -20,7 +20,7 @@
 
 	let showNotes = false;
 
-	const releaseUrl = `https://github.com/open-webui/open-webui/releases/tag/v${version.latest}`;
+	const releaseUrl = 'https://hazarus.softlinksolution.org';
 
 	// Splits the release notes into the sections ChangelogModal shows ("### Added" and its bullets). Each entry is
 	// an <li> of inline HTML, the same markup the backend gives ChangelogModal, so the prose styles space it alike.

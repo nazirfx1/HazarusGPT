@@ -51,10 +51,7 @@
 					("Softlink", "we", "us", or "the operator") and deployed at
 					<a href="https://hazarus.softlinksolution.org" target="_blank" rel="noopener noreferrer"
 						>https://hazarus.softlinksolution.org</a
-					>. Source code is available at
-					<a href="https://github.com/nazirfx1/HazarusGPT" target="_blank" rel="noopener noreferrer"
-						>github.com/nazirfx1/HazarusGPT</a
-					>.
+					>. Source code is available from the operator on request.
 				</p>
 				<p>
 					By creating an account, signing in, or otherwise using the Service, you agree to
@@ -276,21 +273,13 @@
 				<ul>
 					<li>
 						<a
-							href="https://github.com/nazirfx1/HazarusGPT/issues"
-							target="_blank"
-							rel="noopener noreferrer"
-							>GitHub Issues</a
-						>
-					</li>
-					<li>
-						<a
 							href="https://hazarus.softlinksolution.org"
 							target="_blank"
 							rel="noopener noreferrer"
 							>https://hazarus.softlinksolution.org</a
 						>
 					</li>
-					<li>Softlink Solutions — see the project repository for additional contact details.</li>
+					<li>Softlink Solutions — via the website above.</li>
 				</ul>
 			</section>
 		</div>
@@ -312,25 +301,11 @@
 					>Privacy Policy</a
 				>
 				<a
-					href="https://github.com/nazirfx1/HazarusGPT"
-					target="_blank"
-					rel="noopener noreferrer"
-					class="text-base-600 transition hover:text-accent dark:text-base-300 dark:hover:text-accent"
-					>GitHub</a
-				>
-				<a
 					href="https://hazarus.softlinksolution.org"
 					target="_blank"
 					rel="noopener noreferrer"
 					class="text-base-600 transition hover:text-accent dark:text-base-300 dark:hover:text-accent"
 					>Website</a
-				>
-				<a
-					href="https://github.com/nazirfx1/HazarusGPT/issues"
-					target="_blank"
-					rel="noopener noreferrer"
-					class="text-base-600 transition hover:text-accent dark:text-base-300 dark:hover:text-accent"
-					>Contact</a
 				>
 			</nav>
 		</div>

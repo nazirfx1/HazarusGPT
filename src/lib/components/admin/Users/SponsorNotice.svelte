@@ -59,11 +59,11 @@
 				</a>
 				<a
 					class="text-xs text-base-500 underline transition hover:text-base-900 dark:text-base-500 dark:hover:text-base-100"
-					href="https://github.com/sponsors/open-webui"
+					href="https://hazarus.softlinksolution.org"
 					target="_blank"
 					rel="noreferrer"
 				>
-					{$i18n.t('Sponsor on GitHub')}
+					{$i18n.t('Learn more')}
 				</a>
 			</div>
 		</div>

@@ -116,7 +116,7 @@
 									>
 								{:else}
 									<a
-										href="https://github.com/open-webui/open-webui/releases/tag/v{version.latest}"
+										href="https://hazarus.softlinksolution.org"
 										target="_blank"
 										class="text-base-500 hover:text-base-700 dark:text-base-500 dark:hover:text-base-300"
 									>
@@ -190,8 +190,8 @@
 						>
 						<a
 							class="hover:text-base-700 dark:hover:text-base-300"
-							href="https://github.com/open-webui/open-webui"
-							target="_blank">GitHub</a
+							href="https://hazarus.softlinksolution.org"
+							target="_blank">Website</a
 						>
 					</div>
 				</div>

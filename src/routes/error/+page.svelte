@@ -40,7 +40,7 @@
 				<p class="mt-1 text-xs leading-5 text-base-500 dark:text-base-400">
 					<a
 						class="underline hover:text-base-1000 dark:hover:text-base-0 transition"
-						href="https://github.com/open-webui/open-webui#how-to-install-"
+						href="https://hazarus.softlinksolution.org"
 						target="_blank"
 						rel="noopener noreferrer">{$i18n.t('See readme.md for instructions')}</a
 					>
