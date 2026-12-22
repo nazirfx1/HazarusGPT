@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="https://github.com/nazirfx1/Hazarus-webui">
+<a href="https://github.com/nazirfx1/HazarusGPT">
   <img src="assets/hazarus-banner.png" alt="HazarusGPT — AI Workspace" width="100%" />
 </a>
 
@@ -155,8 +155,8 @@ sequenceDiagram
 ### Docker (recommended)
 
 ```bash
-git clone https://github.com/nazirfx1/Hazarus-webui.git
-cd Hazarus-webui
+git clone https://github.com/nazirfx1/HazarusGPT.git
+cd HazarusGPT
 
 docker build -f Dockerfile -t hazarus .
 
