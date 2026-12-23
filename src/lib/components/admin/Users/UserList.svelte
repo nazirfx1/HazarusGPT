@@ -2,7 +2,7 @@
 	import { getAccessToken } from '$lib/stores/session';
 	import { withListFocus } from '$lib/utils/listFocus';
 	import { WEBUI_API_BASE_URL } from '$lib/constants';
-	import { adminUserCount, config, settings, user } from '$lib/stores';
+	import { adminUserCount, config, settings, user, mobile } from '$lib/stores';
 	import { getContext, onDestroy, onMount } from 'svelte';
 
 	import dayjs from 'dayjs';
@@ -449,7 +449,86 @@
 			{/if}
 		</div>
 	{:else}
-	<div class="scrollbar-hidden relative whitespace-nowrap overflow-x-auto max-w-full">
+		{#if $mobile}
+			<div class="flex flex-col gap-2.5 px-1 pb-4 pt-1" id="user-list-mobile">
+				{#each users as user (user.id)}
+					<div
+						class="flex items-center gap-3 rounded-2xl border border-base-200 bg-base-0 p-3.5 transition active:bg-base-100 dark:border-base-800 dark:bg-base-900 {selectedIds.includes(
+							user.id
+						)
+							? 'border-accent/40'
+							: ''}"
+						role="button"
+						tabindex="0"
+						aria-selected={selectedIds.includes(user.id)}
+						on:click={() => (drawerUser = user)}
+						on:keydown={(e) => e.key === 'Enter' && (drawerUser = user)}
+					>
+						<input
+							type="checkbox"
+							class="size-4 shrink-0 cursor-pointer accent-base-900 dark:accent-base-100"
+							checked={selectedIds.includes(user.id)}
+							aria-label={$i18n.t('Select {{name}}', { name: user.name })}
+							on:change={() => toggleUserSelected(user.id)}
+							on:click|stopPropagation
+						/>
+						<img
+							class="size-10 shrink-0 rounded-full object-cover"
+							src={`${WEBUI_API_BASE_URL}/users/${user.id}/profile/image`}
+							alt=""
+							loading="lazy"
+							decoding="async"
+							on:error={(e) => {
+								if (!e.currentTarget.src.endsWith('/favicon.png'))
+									e.currentTarget.src = '/favicon.png';
+							}}
+						/>
+						<div class="min-w-0 flex-1">
+							<div class="flex items-center gap-1.5">
+								<span class="truncate text-sm font-medium text-base-900 dark:text-base-100"
+									>{user.name}</span
+								>
+								{#if user.archived_at}
+									<span
+										class="shrink-0 rounded-full bg-base-500/10 px-1.5 py-px text-[0.625rem] font-medium text-base-500 dark:bg-base-0/10 dark:text-base-400"
+										>{$i18n.t('Archived')}</span
+									>
+								{/if}
+							</div>
+							<div class="truncate text-xs text-base-500 dark:text-base-400">{user.email}</div>
+							<div class="mt-1 flex items-center gap-2 text-[0.6875rem] text-base-400 dark:text-base-500">
+								<span
+									class="inline-block size-1.5 shrink-0 rounded-full {presenceClass(user.last_active_at)}"
+								></span>
+								<span class="truncate"
+									>{groupLabels(user).length > 0
+										? groupLabels(user)[0] +
+											(groupLabels(user).length > 1 ? ` +${groupLabels(user).length - 1}` : '')
+										: $i18n.t('No groups')}</span
+								>
+								{#if $config?.features?.enable_teams}
+									<span>·</span>
+									<span>{user.team_ids?.length ?? 0} {$i18n.t('Teams')}</span>
+								{/if}
+							</div>
+						</div>
+						<button
+							class="-ms-1.25 inline-flex shrink-0 items-center self-start rounded-xs px-1.25 py-1 text-xs font-normal capitalize transition {roleClass(
+								user.role
+							)}"
+							on:click|stopPropagation={() => {
+								selectedUser = user;
+								showEditUserModal = !showEditUserModal;
+							}}
+						>
+							<span class="sr-only">{$i18n.t('Change User Role')}</span>
+							{$i18n.t(user.role)}
+						</button>
+					</div>
+				{/each}
+			</div>
+		{:else}
+		<div class="scrollbar-hidden relative whitespace-nowrap overflow-x-auto max-w-full">
 		<table class="w-full text-sm text-start text-base-500 dark:text-base-400 table-auto max-w-full">
 			<!-- Buttons reset text-transform, so the sortable headers get uppercase too. -->
 			<thead
@@ -763,6 +842,7 @@
 			</tbody>
 		</table>
 	</div>
+	{/if}
 	{/if}
 
 	<div class=" text-base-500 text-xs mt-1.5 text-end">

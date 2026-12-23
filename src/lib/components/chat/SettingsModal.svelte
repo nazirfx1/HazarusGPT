@@ -776,7 +776,7 @@
 	].join(' ');
 
 	const tabButtonClass = (active: boolean) =>
-		`flex items-center gap-1.5 h-7 px-2 md:w-full shrink-0 rounded-lg text-xs text-start transition-colors duration-75 ${
+		`flex items-center gap-1.5 h-9 md:h-7 px-3 md:px-2 md:w-full shrink-0 rounded-xl md:rounded-lg text-[0.8125rem] md:text-xs text-start transition-colors duration-75 ${
 			active
 				? 'text-base-900 dark:text-base-0 bg-base-1000/[0.035] dark:bg-base-0/[0.045]'
 				: 'text-base-700 hover:text-base-900 dark:text-base-300 dark:hover:text-base-100'
@@ -860,19 +860,19 @@
 	>
 		<div class="flex items-center gap-1 m-1 md:mt-2 md:mb-1 shrink-0">
 			<button
-				class="flex flex-1 items-center gap-1.5 h-7 px-2 rounded-lg text-xs text-base-600 dark:text-base-400 hover:text-base-900 dark:hover:text-base-100 transition-colors duration-75"
+				class="flex items-center gap-1.5 h-9 md:h-7 px-2 -ms-1 rounded-lg text-sm md:text-xs font-medium text-base-800 dark:text-base-200 hover:bg-base-1000/[0.035] dark:hover:bg-base-0/[0.045] transition-colors duration-75"
 				type="button"
 				on:click={close}
 			>
-				<span class="flex size-3.5 shrink-0 items-center justify-center">
-					<ChevronLeft className="size-3" strokeWidth="2" />
+				<span class="flex size-4 shrink-0 items-center justify-center">
+					<ChevronLeft className="size-4 md:size-3" strokeWidth="2" />
 				</span>
-				<span>{$i18n.t('Back')}</span>
+				<span>{$i18n.t('Settings')}</span>
 			</button>
 			<button
 				bind:this={searchButton}
 				type="button"
-				class="flex md:hidden size-7 shrink-0 items-center justify-center rounded-lg text-base-600 hover:bg-base-1000/[0.035] hover:text-base-700 dark:text-base-500 dark:hover:bg-base-0/[0.045] dark:hover:text-base-300"
+				class="flex md:hidden ms-auto size-8 shrink-0 items-center justify-center rounded-lg text-base-600 hover:bg-base-1000/[0.035] hover:text-base-700 dark:text-base-500 dark:hover:bg-base-0/[0.045] dark:hover:text-base-300"
 				aria-label={$i18n.t('Search')}
 				aria-expanded={showSearch || !!search}
 				aria-controls="search-input-settings-modal"
@@ -920,7 +920,7 @@
 						e.currentTarget.scrollLeft += e.deltaY;
 					}
 				}}
-				class="tabs scrollbar-none max-h-32 md:max-h-none flex min-w-0 flex-1 min-h-0 overflow-x-auto md:overflow-x-hidden md:overflow-y-auto md:flex-col p-1 ps-0 md:px-2 gap-px"
+				class="tabs scrollbar-none max-h-36 md:max-h-none flex min-w-0 flex-1 min-h-0 overflow-x-auto md:overflow-x-hidden md:overflow-y-auto md:flex-col p-1.5 ps-2 md:px-2 gap-1 md:gap-px"
 			>
 				{#if listedPersonalSettings.length > 0}
 					<div role="tablist" aria-label={$i18n.t('Personal')} class="contents">
