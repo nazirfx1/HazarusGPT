@@ -24,7 +24,7 @@
 	const i18n = getContext<Writable<i18nType>>('i18n');
 	const { workspaceCounts } = getContext<WorkspaceContext>('workspace');
 
-	import { WEBUI_NAME, user } from '$lib/stores';
+	import { WEBUI_NAME, user, mobile } from '$lib/stores';
 	import {
 		deleteKnowledgeById,
 		getKnowledgeOwners,
@@ -422,6 +422,83 @@
 
 		{#if items !== null && total !== null}
 			{#if (items ?? []).length !== 0}
+				{#if $mobile}
+					<div class="flex flex-col gap-2.5 px-1 pb-4 pt-1" id="knowledge-list-mobile">
+						{#each items as item (item.id)}
+							{@const metaPreview = getKnowledgeMetaPreview(item)}
+							<div
+								class="flex items-start gap-3 rounded-2xl border border-base-200 bg-base-0 p-3.5 transition active:bg-base-100 dark:border-base-800 dark:bg-base-900"
+								role="button"
+								tabindex="0"
+								on:click={() => openKnowledge(item)}
+								on:keydown={(e) => e.key === 'Enter' && openKnowledge(item)}
+							>
+								<div
+									class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-base-100 text-base-500 dark:bg-base-800 dark:text-base-400"
+								>
+									<Icon name="brain" class="size-5" />
+								</div>
+								<div class="min-w-0 flex-1">
+									<div class="flex items-center gap-1.5">
+										<span class="truncate text-sm font-medium text-base-900 dark:text-base-100"
+											>{item.name}</span
+										>
+										{#if !item?.write_access || item?.meta?.source === 'external'}
+											<Badge type="subtle" content={$i18n.t('Read Only')} />
+										{/if}
+										{#if item?.meta?.source === 'external'}
+											<Badge
+												type="muted"
+												content={item?.meta?.external?.provider ?? $i18n.t('Connected')}
+											/>
+										{/if}
+									</div>
+									{#if metaPreview}
+										<div class="mt-0.5 truncate text-xs text-base-500 dark:text-base-400">
+											{metaPreview}
+										</div>
+									{/if}
+									<div class="mt-1.5 flex items-center gap-2 text-[0.6875rem] text-base-400 dark:text-base-500">
+										<span class="truncate"
+											>{capitalizeFirstLetter(
+												item?.user?.name ?? item?.user?.email ?? $i18n.t('Deleted User')
+											)}</span
+										>
+										<span>·</span>
+										<span
+											>{dayjs(item.updated_at * 1000)
+												.locale($i18n.language)
+												.fromNow()}</span
+										>
+									</div>
+								</div>
+								<div class="flex shrink-0 flex-col items-end gap-1.5">
+									{#if item?.write_access}
+										<div on:click|stopPropagation>
+											<ItemMenu
+												onComment={(request) => (comments = request)}
+												resourceId={item.id}
+												accessHandler={$user?.permissions?.sharing?.knowledge ||
+												$user?.role === 'admin'
+													? () => accessModal.open(item.id)
+													: null}
+												onExport={$user?.role === 'admin'
+													? () => {
+															exportHandler(item);
+														}
+													: null}
+												on:delete={() => {
+													selectedItem = item;
+													showDeleteConfirm = true;
+												}}
+											/>
+										</div>
+									{/if}
+								</div>
+							</div>
+						{/each}
+					</div>
+				{:else}
 				<div class="@container">
 					<div
 						class="grid grid-cols-[minmax(0,1fr)_9rem_8rem_9.5rem] items-center gap-x-4 px-2 @max-[48rem]:grid-cols-[minmax(0,1fr)_7rem_9.5rem] @max-[48rem]:gap-x-3 @max-[36rem]:grid-cols-[minmax(0,1fr)_auto] @max-[36rem]:gap-x-2 min-h-6 text-xs text-base-500 dark:text-base-400"
@@ -584,6 +661,7 @@
 						{/each}
 					</div>
 				</div>
+				{/if}
 
 				{#if !allItemsLoaded}
 					<Loader

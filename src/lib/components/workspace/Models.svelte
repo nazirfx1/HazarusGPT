@@ -730,6 +730,103 @@
 
 		{#if models !== null}
 			{#if (models ?? []).length !== 0}
+				{#if $mobile}
+					<div class="flex flex-col gap-2.5 px-1 pb-4 pt-1" id="model-list-mobile">
+						{#each models as model (model.id)}
+							{@const localizedModelName = resolveLocalizedModelName(model, $i18n.language)}
+							<div
+								class="flex items-start gap-3 rounded-2xl border border-base-200 bg-base-0 p-3.5 transition active:bg-base-100 dark:border-base-800 dark:bg-base-900 {model.write_access
+									? 'cursor-pointer'
+									: ''} {model?.meta?.hidden ? 'opacity-50 dark:opacity-50' : ''}"
+								role="button"
+								tabindex="0"
+								on:click={() => model.write_access && openModel(model)}
+								on:keydown={(e) => e.key === 'Enter' && model.write_access && openModel(model)}
+							>
+								<img
+									src={`${WEBUI_API_BASE_URL}/models/model/profile/image?id=${model.id}&lang=${$i18n.language}&v=${model.updated_at}`}
+									alt=""
+									class="size-11 shrink-0 rounded-xl object-cover"
+									loading="lazy"
+									decoding="async"
+									on:error={(e) => {
+										if (!e.target.src.endsWith('/favicon.png')) e.target.src = '/favicon.png';
+									}}
+								/>
+								<div class="min-w-0 flex-1">
+									<div class="flex items-center gap-1.5">
+										<span class="truncate text-sm font-medium text-base-900 dark:text-base-100"
+											>{localizedModelName}</span
+										>
+										{#if !model.write_access}
+											<Badge type="subtle" content={$i18n.t('Read Only')} />
+										{/if}
+										{#if modelUsage[model.id]}
+											<Badge
+												type="subtle"
+												content={$i18n.t('{{count}} / 30d', {
+													count: modelUsage[model.id].toLocaleString()
+												})}
+											/>
+										{/if}
+									</div>
+									<div class="mt-0.5 truncate text-xs text-base-500 dark:text-base-400">
+										{(resolveLocalizedModelDescription(model, $i18n.language) ?? '').trim() ||
+											$i18n.t('No description')}
+									</div>
+									<div class="mt-1.5 flex items-center gap-2 text-[0.6875rem] text-base-400 dark:text-base-500">
+										<span class="truncate"
+											>{capitalizeFirstLetter(
+												model?.user?.name ?? model?.user?.email ?? $i18n.t('Deleted User')
+											)}</span
+										>
+										<span>·</span>
+										<span
+											>{dayjs(model.updated_at * 1000)
+												.locale($i18n.language)
+												.fromNow()}</span
+										>
+									</div>
+								</div>
+								<div class="flex shrink-0 flex-col items-end gap-1.5">
+									{#if model.write_access}
+										<Switch
+											bind:state={model.is_active}
+											disabled={updatingModels[model.id] ?? false}
+											ariaLabel={`${$i18n.t('Enabled')}: ${localizedModelName}`}
+											on:change={() => toggleModelHandler(model)}
+										/>
+									{/if}
+									<ModelMenu
+										onComment={(request) => (comments = request)}
+										accessHandler={$user?.permissions?.sharing?.models || $user?.role === 'admin'
+											? () => accessModal.open(model.id)
+											: null}
+										user={$user}
+										{model}
+										writeAccess={model.write_access}
+										editHandler={() => goto(`/workspace/models/edit?id=${encodeURIComponent(model.id)}`)}
+										shareHandler={() => shareModelHandler(model)}
+										cloneHandler={() => cloneModelHandler(model)}
+										exportHandler={() => exportModelHandler(model)}
+										hideHandler={() => hideModelHandler(model)}
+										pinModelHandler={() => pinModelHandler(model.id)}
+										copyLinkHandler={() => copyLinkHandler(model)}
+										deleteHandler={() => confirmDeleteModel(model)}
+										onClose={() => {}}
+									>
+										<div
+											class="flex size-7 items-center justify-center rounded-lg text-base-400 dark:text-base-500"
+											on:click|stopPropagation
+										>
+											<EllipsisHorizontal className="size-4" />
+										</div>
+									</ModelMenu>
+								</div>
+							</div>
+						{/each}
+					</div>
+				{:else}
 				<!-- Previous labels retained for i18n extraction: {$i18n.t('Sort by')} -->
 				<div class="@container" id="model-list">
 					<div
@@ -1024,6 +1121,7 @@
 						{/each}
 					</div>
 				</div>
+				{/if}
 
 				{#if total > 30}
 					<Pagination bind:page count={total} perPage={30} />

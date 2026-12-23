@@ -23,7 +23,7 @@
 	import { onMount, getContext, onDestroy } from 'svelte';
 	import type { Writable } from 'svelte/store';
 	import type { i18n as i18nType } from 'i18next';
-	import { WEBUI_NAME, config, user } from '$lib/stores';
+	import { WEBUI_NAME, config, user, mobile } from '$lib/stores';
 	import { COMMUNITY_ORIGINS } from '$lib/constants';
 
 	import {
@@ -561,6 +561,117 @@
 				<Spinner className="size-5" />
 			</div>
 		{:else if (prompts ?? []).length !== 0}
+			{#if $mobile}
+				<div class="flex flex-col gap-2.5 px-1 pb-4 pt-1" id="prompt-list-mobile">
+					{#each prompts as prompt (prompt.id)}
+						<div
+							class="flex items-start gap-3 rounded-2xl border border-base-200 bg-base-0 p-3.5 transition active:bg-base-100 dark:border-base-800 dark:bg-base-900"
+							role="button"
+							tabindex="0"
+							on:click={() => openPrompt(prompt)}
+							on:keydown={(e) => e.key === 'Enter' && openPrompt(prompt)}
+						>
+							<div
+								class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-base-100 text-base-500 dark:bg-base-800 dark:text-base-400"
+							>
+								<Icon name="chat-bubble" class="size-5" />
+							</div>
+							<div class="min-w-0 flex-1">
+								<div class="flex items-center gap-1.5">
+									<span class="truncate text-sm font-medium text-base-900 dark:text-base-100"
+										>{prompt.name}</span
+									>
+									{#if !prompt.write_access}
+										<Badge type="subtle" content={$i18n.t('Read Only')} />
+									{/if}
+								</div>
+								{#if prompt.content}
+									<div class="mt-0.5 line-clamp-2 text-xs text-base-500 dark:text-base-400">
+										{prompt.content}
+									</div>
+								{/if}
+								<div class="mt-1.5 flex items-center gap-2 text-[0.6875rem] text-base-400 dark:text-base-500">
+									<span class="truncate"
+										>{capitalizeFirstLetter(
+											prompt?.user?.name ?? prompt?.user?.email ?? $i18n.t('Deleted User')
+										)}</span
+									>
+									<span>·</span>
+									<span
+										>{dayjs((prompt.updated_at ?? prompt.created_at) * 1000)
+											.locale($i18n.language)
+											.fromNow()}</span
+									>
+								</div>
+							</div>
+							<div class="flex shrink-0 flex-col items-end gap-1.5">
+								<div class="flex items-center gap-1" on:click|stopPropagation>
+									<Tooltip content={$i18n.t('Copy Prompt')}>
+										<button
+											class="flex size-7 items-center justify-center rounded-lg text-base-400 transition dark:text-base-500"
+											type="button"
+											aria-label={$i18n.t('Copy Prompt')}
+											on:click={(e) => {
+												e.preventDefault();
+												e.stopPropagation();
+												copyHandler(prompt);
+											}}
+										>
+											{#if copiedId === prompt.command}
+												<Check className="size-4" strokeWidth="1.5" />
+											{:else}
+												<Clipboard className="size-4" strokeWidth="1.5" />
+											{/if}
+										</button>
+									</Tooltip>
+									<PromptMenu
+										onComment={(request) => (comments = request)}
+										resourceId={prompt.id}
+										accessHandler={$user?.permissions?.sharing?.prompts || $user?.role === 'admin'
+											? () => accessModal.open(prompt.id)
+											: null}
+										writeAccess={prompt.write_access}
+										show={openPromptMenuId === prompt.id}
+										editHandler={() => goto(`/workspace/prompts/${prompt.id}`)}
+										shareHandler={() => shareHandler(prompt)}
+										cloneHandler={() => cloneHandler(prompt)}
+										exportHandler={() => exportHandler(prompt)}
+										deleteHandler={async () => {
+											deletePrompt = prompt;
+											showDeleteConfirm = true;
+										}}
+										onClose={() => {
+											openPromptMenuId = null;
+										}}
+									>
+										<button
+											class="flex size-7 items-center justify-center rounded-lg text-base-400 transition dark:text-base-500"
+											type="button"
+											aria-label={$i18n.t('More')}
+											on:click={(e) => {
+												e.preventDefault();
+												e.stopPropagation();
+												openPromptMenuId = openPromptMenuId === prompt.id ? null : prompt.id;
+											}}
+										>
+											<EllipsisHorizontal className="size-4" />
+										</button>
+									</PromptMenu>
+								</div>
+								{#if prompt.write_access}
+									<Switch
+										bind:state={prompt.is_active}
+										ariaLabel={$i18n.t('Enabled')}
+										on:change={async () => {
+											togglePromptById(getAccessToken(), prompt.id);
+										}}
+									/>
+								{/if}
+							</div>
+						</div>
+					{/each}
+				</div>
+			{:else}
 			<div class="@container">
 				<div
 					class="grid grid-cols-[minmax(0,1fr)_9rem_8rem_9.5rem] items-center gap-x-4 px-2 @max-[48rem]:grid-cols-[minmax(0,1fr)_7rem_9.5rem] @max-[48rem]:gap-x-3 @max-[36rem]:grid-cols-[minmax(0,1fr)_auto] @max-[36rem]:gap-x-2 min-h-6 text-xs text-base-500 dark:text-base-400"
@@ -799,6 +910,7 @@
 					{/each}
 				</div>
 			</div>
+			{/if}
 
 			{#if total > 30}
 				<div class="flex justify-center mt-4 mb-2">

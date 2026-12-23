@@ -25,7 +25,7 @@
 	const i18n = getContext<typeof import('$lib/i18n').default>('i18n');
 	const { workspaceCounts } = getContext<WorkspaceContext>('workspace');
 
-	import { WEBUI_NAME, config, tools as _tools, user } from '$lib/stores';
+	import { WEBUI_NAME, config, tools as _tools, user, mobile } from '$lib/stores';
 
 	import {
 		createNewTool,
@@ -457,6 +457,151 @@
 		/>
 
 		{#if (filteredItems ?? []).length !== 0}
+			{#if $mobile}
+				<div class="flex flex-col gap-2.5 px-1 pb-4 pt-1" id="tool-list-mobile">
+					{#each filteredItems as tool (tool.id)}
+						<div
+							class="flex items-start gap-3 rounded-2xl border border-base-200 bg-base-0 p-3.5 transition active:bg-base-100 dark:border-base-800 dark:bg-base-900 {tool.write_access
+								? 'cursor-pointer'
+								: ''}"
+							role="button"
+							tabindex="0"
+							on:click={() => tool.write_access && openTool(tool)}
+							on:keydown={(e) => e.key === 'Enter' && tool.write_access && openTool(tool)}
+						>
+							<img
+								src={tool.meta?.profile_image_url
+									? tool.meta.profile_image_url.startsWith('/')
+										? `${WEBUI_BASE_URL}${tool.meta.profile_image_url}`
+										: tool.meta.profile_image_url
+									: `${WEBUI_BASE_URL}/static/favicon.png`}
+								alt=""
+								class="size-11 shrink-0 rounded-xl object-cover {tool.is_active ? '' : 'opacity-50'}"
+								loading="lazy"
+								decoding="async"
+							/>
+							<div class="min-w-0 flex-1">
+								<div class="flex items-center gap-1.5">
+									<span class="truncate text-sm font-medium text-base-900 dark:text-base-100"
+										>{resolveLocalizedResource(tool, $i18n.language)}</span
+									>
+									{#if !tool.write_access}
+										<Badge type="subtle" content={$i18n.t('Read Only')} />
+									{/if}
+									{#if tool?.meta?.manifest?.version}
+										<span class="shrink-0 text-[0.6875rem] text-base-500"
+											>v{tool?.meta?.manifest?.version ?? ''}</span
+										>
+									{/if}
+								</div>
+								{#if resolveLocalizedResource(tool, $i18n.language, 'description')}
+									<div class="mt-0.5 line-clamp-2 text-xs text-base-500 dark:text-base-400">
+										{resolveLocalizedResource(tool, $i18n.language, 'description')}
+									</div>
+								{/if}
+								<div class="mt-1.5 flex items-center gap-2 text-[0.6875rem] text-base-400 dark:text-base-500">
+									<span class="truncate"
+										>{capitalizeFirstLetter(
+											tool?.user?.name ?? tool?.user?.email ?? $i18n.t('Deleted User')
+										)}</span
+									>
+									<span>·</span>
+									<span
+										>{dayjs(tool.updated_at * 1000)
+											.locale($i18n.language)
+											.fromNow()}</span
+									>
+								</div>
+							</div>
+							<div class="flex shrink-0 flex-col items-end gap-1.5">
+								{#if tool.write_access}
+									<div class="flex items-center gap-1" on:click|stopPropagation>
+										<Tooltip content={$i18n.t('Valves')}>
+											<button
+												class="flex size-7 items-center justify-center rounded-lg text-base-400 transition dark:text-base-500"
+												type="button"
+												aria-label={$i18n.t('Valves')}
+												on:click={(e) => {
+													e.preventDefault();
+													e.stopPropagation();
+													selectedTool = tool;
+													showValvesModal = true;
+												}}
+											>
+												<svg
+													xmlns="http://www.w3.org/2000/svg"
+													fill="none"
+													viewBox="0 0 24 24"
+													stroke-width="1.5"
+													stroke="currentColor"
+													class="size-4"
+												>
+													<path
+														stroke-linecap="round"
+														stroke-linejoin="round"
+														d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 0 1 0 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 0 1 0-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28Z"
+													/>
+													<path
+														stroke-linecap="round"
+														stroke-linejoin="round"
+														d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"
+													/>
+												</svg>
+											</button>
+										</Tooltip>
+										<ToolMenu
+											onComment={(request) => (comments = request)}
+											resourceId={tool.id}
+											accessHandler={$user?.permissions?.sharing?.tools || $user?.role === 'admin'
+												? () => accessModal.open(tool.id)
+												: null}
+											show={openToolMenuId === tool.id}
+											editHandler={() => goto(`/workspace/tools/edit?id=${encodeURIComponent(tool.id)}`)}
+											shareHandler={() => shareHandler(tool)}
+											cloneHandler={() => cloneHandler(tool)}
+											exportHandler={() => exportHandler(tool)}
+											deleteHandler={async () => {
+												selectedTool = tool;
+												showDeleteConfirm = true;
+											}}
+											onClose={() => {
+												openToolMenuId = null;
+											}}
+										>
+											<button
+												class="flex size-7 items-center justify-center rounded-lg text-base-400 transition dark:text-base-500"
+												type="button"
+												aria-label={$i18n.t('More')}
+												on:click={(e) => {
+													e.preventDefault();
+													e.stopPropagation();
+													openToolMenuId = openToolMenuId === tool.id ? null : tool.id;
+												}}
+											>
+												<EllipsisHorizontal className="size-4" />
+											</button>
+										</ToolMenu>
+									</div>
+									<Tooltip
+										content={updatingTools[tool.id]
+											? $i18n.t('Saving...')
+											: tool.is_active
+												? $i18n.t('Enabled')
+												: $i18n.t('Disabled')}
+									>
+										<Switch
+											bind:state={tool.is_active}
+											disabled={updatingTools[tool.id] ?? false}
+											ariaLabel={`${$i18n.t('Enabled')}: ${resolveLocalizedResource(tool, $i18n.language)}`}
+											on:change={() => toggleToolHandler(tool)}
+										/>
+									</Tooltip>
+								{/if}
+							</div>
+						</div>
+					{/each}
+				</div>
+			{:else}
 			<div class="@container">
 				<div
 					class="grid grid-cols-[minmax(0,1fr)_9rem_8rem_9.5rem] items-center gap-x-4 px-2 @max-[48rem]:grid-cols-[minmax(0,1fr)_7rem_9.5rem] @max-[48rem]:gap-x-3 @max-[36rem]:grid-cols-[minmax(0,1fr)_auto] @max-[36rem]:gap-x-2 min-h-6 text-xs text-base-500 dark:text-base-400"
@@ -761,6 +906,7 @@
 					{/each}
 				</div>
 			</div>
+			{/if}
 		{:else}
 			<div class="flex w-full flex-col items-center justify-center py-16 pb-24">
 				<div class="max-w-sm text-center text-base-900 dark:text-base-100">

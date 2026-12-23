@@ -26,7 +26,7 @@
 	const i18n = getContext<typeof import('$lib/i18n').default>('i18n');
 	const { workspaceCounts } = getContext<WorkspaceContext>('workspace');
 
-	import { WEBUI_NAME, user, skills as _skills } from '$lib/stores';
+	import { WEBUI_NAME, user, skills as _skills, mobile } from '$lib/stores';
 
 	import {
 		getSkills,
@@ -479,6 +479,111 @@
 				<Spinner className="size-5" />
 			</div>
 		{:else if (filteredItems ?? []).length !== 0}
+			{#if $mobile}
+				<div class="flex flex-col gap-2.5 px-1 pb-4 pt-1" id="skill-list-mobile">
+					{#each filteredItems as skill (skill.id)}
+						<div
+							class="flex items-start gap-3 rounded-2xl border border-base-200 bg-base-0 p-3.5 transition active:bg-base-100 dark:border-base-800 dark:bg-base-900"
+							role="button"
+							tabindex="0"
+							on:click={() => openSkill(skill)}
+							on:keydown={(e) => e.key === 'Enter' && openSkill(skill)}
+						>
+							<div
+								class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-base-100 text-base-500 dark:bg-base-800 dark:text-base-400"
+							>
+								<Icon name="tools" class="size-5" />
+							</div>
+							<div class="min-w-0 flex-1">
+								<div class="flex items-center gap-1.5">
+									<span class="truncate text-sm font-medium text-base-900 dark:text-base-100"
+										>{resolveLocalizedResource(skill, $i18n.language)}</span
+									>
+									{#if !skill.write_access}
+										<Badge type="subtle" content={$i18n.t('Read Only')} />
+									{/if}
+									{#if !skill.is_active}
+										<Badge type="muted" content={$i18n.t('Inactive')} />
+									{/if}
+								</div>
+								{#if resolveLocalizedResource(skill, $i18n.language, 'description')}
+									<div class="mt-0.5 line-clamp-2 text-xs text-base-500 dark:text-base-400">
+										{resolveLocalizedResource(skill, $i18n.language, 'description')}
+									</div>
+								{/if}
+								<div class="mt-1.5 flex items-center gap-2 text-[0.6875rem] text-base-400 dark:text-base-500">
+									<span class="truncate"
+										>{capitalizeFirstLetter(
+											skill?.user?.name ?? skill?.user?.email ?? $i18n.t('Deleted User')
+										)}</span
+									>
+									<span>·</span>
+									<span
+										>{dayjs((skill.updated_at ?? skill.created_at) * 1000)
+											.locale($i18n.language)
+											.fromNow()}</span
+									>
+								</div>
+							</div>
+							<div class="flex shrink-0 flex-col items-end gap-1.5">
+								<div class="flex items-center gap-1" on:click|stopPropagation>
+									{#if skill.write_access}
+										<SkillMenu
+											onComment={(request) => (comments = request)}
+											resourceId={skill.id}
+											shareHandler={() => shareHandler(skill)}
+											accessHandler={$user?.permissions?.sharing?.skills || $user?.role === 'admin'
+												? () => accessModal.open(skill.id)
+												: null}
+											show={openSkillMenuId === skill.id}
+											editHandler={() => goto(`/workspace/skills/edit?id=${encodeURIComponent(skill.id)}`)}
+											cloneHandler={() => cloneHandler(skill)}
+											exportHandler={(format) => exportHandler(skill, format)}
+											deleteHandler={async () => {
+												selectedSkill = skill;
+												showDeleteConfirm = true;
+											}}
+											onClose={() => {
+												openSkillMenuId = null;
+											}}
+										>
+											<button
+												class="flex size-7 items-center justify-center rounded-lg text-base-400 transition dark:text-base-500"
+												type="button"
+												aria-label={$i18n.t('More')}
+												on:click={(e) => {
+													e.preventDefault();
+													e.stopPropagation();
+													openSkillMenuId = openSkillMenuId === skill.id ? null : skill.id;
+												}}
+											>
+												<EllipsisHorizontal className="size-4" />
+											</button>
+										</SkillMenu>
+									{/if}
+								</div>
+								{#if skill.write_access}
+									<Switch
+										bind:state={skill.is_active}
+										ariaLabel={$i18n.t('Enabled')}
+										on:change={async () => {
+											await toggleSkillById(getAccessToken(), skill.id);
+											_skills.set(await getSkills(getAccessToken()));
+										}}
+									/>
+								{:else}
+									<Switch
+										state={skill.is_active}
+										disabled
+										tooltip={$i18n.t('Read Only')}
+										ariaLabel={`${$i18n.t('Enabled')}: ${resolveLocalizedResource(skill, $i18n.language)}`}
+									/>
+								{/if}
+							</div>
+						</div>
+					{/each}
+				</div>
+			{:else}
 			<div class="@container">
 				<div
 					class="grid grid-cols-[minmax(0,1fr)_9rem_8rem_9.5rem] items-center gap-x-4 px-2 @max-[48rem]:grid-cols-[minmax(0,1fr)_7rem_9.5rem] @max-[48rem]:gap-x-3 @max-[36rem]:grid-cols-[minmax(0,1fr)_auto] @max-[36rem]:gap-x-2 min-h-6 text-xs text-base-500 dark:text-base-400"
@@ -714,6 +819,7 @@
 					{/each}
 				</div>
 			</div>
+			{/if}
 
 			{#if total > 30}
 				<div class="flex justify-center mt-4 mb-2">
