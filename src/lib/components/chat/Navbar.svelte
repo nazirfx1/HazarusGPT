@@ -33,6 +33,7 @@
 	import SplitPanel from '../icons/SplitPanel.svelte';
 	import InboxBadge from '../layout/InboxBadge.svelte';
 	import { isTemporaryChatId } from '$lib/utils/chatId';
+	import { WEBUI_BASE_URL } from '$lib/constants';
 	import ChatParticipants from '$lib/components/common/ChatParticipants.svelte';
 	import TaskChip from '$lib/components/tasks/TaskChip.svelte';
 
@@ -74,7 +75,7 @@
 		{#if !chat?.id}
 			<Tooltip content={$i18n.t(`Temporary Chat`)}>
 				<button
-					class="flex size-6 cursor-pointer items-center justify-center high-contrast:max-md:in-[nav]:size-9 rounded-lg text-base-500 transition-colors hover:text-base-700 dark:text-base-400 dark:hover:text-base-200"
+					class="flex size-6 max-md:size-10 cursor-pointer items-center justify-center high-contrast:max-md:in-[nav]:size-9 rounded-lg text-base-500 transition-colors hover:text-base-700 dark:text-base-400 dark:hover:text-base-200"
 					id="temporary-chat-button"
 					on:click={() => onTemporaryChange?.(!$temporaryChat)}
 					aria-label={$i18n.t(`Temporary Chat`)}
@@ -107,7 +108,7 @@
 	{#if $mobile && !$temporaryChat && chat && chat.id}
 		<Tooltip content={$i18n.t('New Chat')}>
 			<button
-				class="flex size-6 {$showSidebar
+				class="flex size-6 max-md:size-10 {$showSidebar
 					? 'md:hidden'
 					: ''} cursor-pointer items-center justify-center high-contrast:max-md:in-[nav]:size-9 rounded-lg text-base-500 transition-colors hover:text-base-700 dark:text-base-400 dark:hover:text-base-200"
 				on:click={() => {
@@ -140,7 +141,9 @@
 />
 
 <nav
-	class="sticky top-0 z-30 w-full {$mobile ? 'pt-1.5' : ''} {tabbed
+	class="sticky top-0 z-30 w-full {$mobile
+		? 'pt-[calc(env(safe-area-inset-top)+0.375rem)]'
+		: ''} {tabbed
 		? $selectedFolder && !history.currentId
 			? '' /* a folder's own tabs lead its page, as the Workspace's do */
 			: 'pb-0.5'
@@ -163,7 +166,7 @@
 						<Tooltip content={$showSidebar ? $i18n.t('Close Sidebar') : $i18n.t('Open Sidebar')}>
 							<button
 								id="sidebar-toggle-button"
-								class="flex cursor-pointer items-center justify-center high-contrast:max-md:in-[nav]:size-9 rounded-lg text-base-500 transition-colors hover:text-base-700 dark:text-base-400 dark:hover:text-base-200"
+								class="flex max-md:size-11 cursor-pointer items-center justify-center high-contrast:max-md:in-[nav]:size-9 rounded-lg text-base-500 transition-colors hover:text-base-700 dark:text-base-400 dark:hover:text-base-200"
 								on:click={() => {
 									showSidebar.set(!$showSidebar);
 								}}
@@ -211,6 +214,18 @@
 								</button>
 							{/if}
 						</div>
+					{:else if $mobile}
+						<div class="flex min-w-0 items-center gap-2">
+							<img
+								src="{WEBUI_BASE_URL}/static/logo.png"
+								alt="HazarusGPT"
+								class="size-6 shrink-0 rounded-md"
+							/>
+							<span
+								class="truncate text-[0.9375rem] font-semibold tracking-tight text-base-900 dark:text-base-0"
+								>HazarusGPT</span
+							>
+						</div>
 					{:else}
 						<h1 class="sr-only">{$i18n.t('New Chat')}</h1>
 						<div class="pointer-events-none invisible flex max-w-full min-w-0 items-center gap-2">
@@ -231,7 +246,7 @@
 					{#if history.currentId || $selectedMachineId || $user?.role === 'admin' || ($user?.role === 'user' && ($user.permissions?.chat?.side_chat ?? false))}
 						<Tooltip content={$i18n.t('Tabs')}>
 							<button
-								class="flex size-6 cursor-pointer items-center justify-center high-contrast:max-md:in-[nav]:size-9 rounded-lg text-base-500 transition-colors hover:text-base-700 dark:text-base-400 dark:hover:text-base-200"
+								class="flex size-6 max-md:size-10 cursor-pointer items-center justify-center high-contrast:max-md:in-[nav]:size-9 rounded-lg text-base-500 transition-colors hover:text-base-700 dark:text-base-400 dark:hover:text-base-200"
 								on:click={() => showTabs.set(!$showTabs)}
 								aria-label={$i18n.t('Tabs')}
 								aria-expanded={!!$showTabs}
