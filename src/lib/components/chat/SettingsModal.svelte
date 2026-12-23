@@ -800,6 +800,40 @@
 				: 'text-base-700 hover:text-base-900 dark:text-base-300 dark:hover:text-base-100'
 		}`;
 
+	// Mobile drill-down list: ChatGPT-style inset groups — a small heading over a
+	// rounded card of rows separated by hairlines.
+	const personalTabIcons: Record<string, any> = {
+		general: AdjustmentsHorizontalOutline,
+		notifications: AppNotification,
+		shortcuts: KeyCommand,
+		personalization: Face,
+		audio: SoundHigh,
+		data_controls: ShieldCheck,
+		usage: StatUp,
+		archived_chats: Archive,
+		account: UserCircleAlt,
+		about: InfoCircle
+	};
+	$: personalTabGroups = listedPersonalSettings.reduce(
+		(groups: { title: string; tabIds: string[] }[], tabId) => {
+			const title = settingGroupTitle(tabId);
+			const last = groups[groups.length - 1];
+			if (last && last.title === title) last.tabIds.push(tabId);
+			else groups.push({ title, tabIds: [tabId] });
+			return groups;
+		},
+		[]
+	);
+	const personalTabTitle = (tabId: string) =>
+		allSettings.find((setting) => setting.id === tabId)?.title ?? '';
+	const personalTabPanelId = (tabId: string) => `tab-${tabId.replace(/_/g, '-')}`;
+	const mobileTabButtonClass = (active: boolean) =>
+		`flex w-full items-center gap-3 min-h-[3.25rem] px-4 py-2 text-start transition-colors duration-75 ${
+			active
+				? 'bg-base-1000/[0.04] dark:bg-base-0/[0.05]'
+				: 'active:bg-base-1000/[0.03] dark:active:bg-base-0/[0.04]'
+		}`;
+
 	// The tab list fades at an edge while more tabs are scrolled past it, like the main sidebar.
 	let tabsElement: HTMLElement;
 	let tabsFadeTop = false;
@@ -878,40 +912,40 @@
 	>
 		<div class="flex items-center gap-1 m-1 md:mt-2 md:mb-1 shrink-0">
 			<button
-				class="flex items-center gap-1.5 h-9 md:h-7 px-2 -ms-1 rounded-lg text-sm md:text-xs font-medium text-base-800 dark:text-base-200 hover:bg-base-1000/[0.035] dark:hover:bg-base-0/[0.045] transition-colors duration-75"
+				class="flex items-center gap-0.5 md:gap-1.5 h-10 md:h-7 px-1.5 md:px-2 -ms-1.5 md:-ms-1 rounded-full md:rounded-lg text-[1.0625rem] md:text-xs font-medium text-base-800 dark:text-base-200 hover:bg-base-1000/[0.035] dark:hover:bg-base-0/[0.045] transition-colors duration-75"
 				type="button"
 				on:click={mobileBack}
 			>
-				<span class="flex size-4 shrink-0 items-center justify-center">
-					<ChevronLeft className="size-4 md:size-3" strokeWidth="2" />
+				<span class="flex size-5 md:size-4 shrink-0 items-center justify-center">
+					<ChevronLeft className="size-5 md:size-3" strokeWidth="2.25" />
 				</span>
 				<span>{$i18n.t('Settings')}</span>
 			</button>
 			<button
 				bind:this={searchButton}
 				type="button"
-				class="flex md:hidden ms-auto size-8 shrink-0 items-center justify-center rounded-lg text-base-600 hover:bg-base-1000/[0.035] hover:text-base-700 dark:text-base-500 dark:hover:bg-base-0/[0.045] dark:hover:text-base-300"
+				class="flex md:hidden ms-auto size-9 shrink-0 items-center justify-center rounded-full text-base-600 hover:bg-base-1000/[0.035] hover:text-base-700 dark:text-base-500 dark:hover:bg-base-0/[0.045] dark:hover:text-base-300"
 				aria-label={$i18n.t('Search')}
 				aria-expanded={showSearch || !!search}
 				aria-controls="search-input-settings-modal"
 				on:click={toggleSearch}
 			>
-				<Search className="size-3.5" strokeWidth="1.5" />
+				<Search className="size-4" strokeWidth="1.75" />
 			</button>
 		</div>
 
 		{#if !$mobile || showSearch || search}
 			<div
-				class="flex items-center gap-1.5 h-7 px-2 mx-1 md:mx-2 mb-0.5 shrink-0 rounded-lg border border-base-100/50 bg-base-0 text-xs text-base-400 transition-colors focus-within:border-blue-400 dark:border-base-0/[0.04] dark:bg-base-900 dark:text-base-600 dark:focus-within:border-blue-500"
+				class="flex items-center gap-2.5 md:gap-1.5 h-11 md:h-7 px-3.5 md:px-2 mx-3 md:mx-2 mb-1 md:mb-0.5 shrink-0 rounded-xl md:rounded-lg bg-base-100/80 dark:bg-base-800/50 border border-transparent md:border-base-100/50 md:bg-base-0 md:dark:bg-base-900 text-base-500 dark:text-base-500 transition-colors focus-within:border-base-200 dark:focus-within:border-base-700 md:focus-within:border-blue-400 md:dark:focus-within:border-blue-500"
 			>
 				<div class="flex shrink-0">
-					<Search className="size-3.5" strokeWidth="2" />
+					<Search className="size-4 md:size-3.5" strokeWidth="2" />
 				</div>
 				<label class="sr-only" for="search-input-settings-modal">{$i18n.t('Search')}</label>
 				<input
 					bind:this={searchInput}
 					data-settings-search
-					class="w-full text-xs bg-transparent outline-hidden text-base-700 placeholder:text-base-300 dark:text-base-300 dark:placeholder:text-base-700"
+					class="w-full h-full bg-transparent outline-hidden text-base md:text-xs text-base-800 placeholder:text-base-400 dark:text-base-200 dark:placeholder:text-base-500"
 					bind:value={search}
 					id="search-input-settings-modal"
 					on:keydown={searchKeydown}
@@ -929,6 +963,126 @@
 		</div>
 
 		{#if !$mobile || mobilePane === 'list'}
+		{#if $mobile}
+		<div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-10 pt-1">
+			{#if listedPersonalSettings.length > 0}
+				<div class="flex flex-col gap-6">
+					{#each personalTabGroups as group (group.title)}
+						<section>
+							<h3
+								class="ps-7 pe-3 pb-1.5 text-[13px] font-medium text-base-400 dark:text-base-500"
+							>
+								{group.title}
+							</h3>
+							<div
+								role="tablist"
+								aria-label={group.title}
+								class="overflow-hidden rounded-2xl bg-base-100/80 ring-1 ring-base-200/80 divide-y divide-base-200/80 dark:bg-base-800/50 dark:ring-base-700/50 dark:divide-base-700/50"
+							>
+								{#each group.tabIds as tabId (tabId)}
+									{@const TabIcon = personalTabIcons[tabId]}
+									<button
+										role="tab"
+										aria-controls={personalTabPanelId(tabId)}
+										aria-selected={selectedTab === tabId}
+										class={mobileTabButtonClass(selectedTab === tabId)}
+										on:click={() => selectTab(tabId)}
+									>
+										{#if TabIcon}
+											<TabIcon className="size-5 shrink-0" strokeWidth="1.8" />
+										{/if}
+										<span
+											class="min-w-0 flex-1 truncate text-[15px] text-base-800 dark:text-base-200"
+											>{$i18n.t(personalTabTitle(tabId))}</span
+										>
+										<ChevronRight
+											className="size-4 shrink-0 text-base-300 dark:text-base-600"
+											strokeWidth="2"
+										/>
+									</button>
+								{/each}
+							</div>
+					</section>
+					{/each}
+				</div>
+			{/if}
+
+			{#if $user?.role === 'admin' && filteredAdminSettings.length > 0}
+				<div class="flex flex-col gap-6 pt-7">
+					{#each adminTabGroups as group, groupIndex (group.tabIds[0])}
+						{#if !group.legacy || groupIndex === 0 || settingGroupTitle(group.tabIds[0]) !== settingGroupTitle(adminTabGroups[groupIndex - 1].tabIds[0])}
+							<h3
+								class="ps-7 pe-3 pb-1.5 text-[13px] font-medium text-base-400 dark:text-base-500"
+							>
+								{settingGroupTitle(group.tabIds[0])}
+							</h3>
+						{/if}
+
+						{#if group.legacy}
+							<button
+								type="button"
+								aria-expanded={legacyTabsOpen}
+								class="flex w-full items-center gap-3 min-h-[3.25rem] px-4 py-2 rounded-2xl bg-base-100/80 ring-1 ring-base-200/80 text-[15px] text-base-500 transition-colors dark:bg-base-800/50 dark:ring-base-700/50 dark:text-base-400"
+								on:click={() => {
+									showLegacyTabs = !showLegacyTabs;
+								}}
+							>
+								<span class="flex size-5 shrink-0 items-center justify-center">
+									<ChevronRight
+										className="size-4 transition-transform duration-75 {legacyTabsOpen
+											? 'rotate-90'
+											: ''}"
+										strokeWidth="2"
+									/>
+								</span>
+								<span class="flex-1 text-start">{$i18n.t('Legacy')}</span>
+							</button>
+						{/if}
+						{#if !group.legacy || legacyTabsOpen}
+							<div
+								role="tablist"
+								aria-label={settingGroupTitle(group.tabIds[0])}
+								class="overflow-hidden rounded-2xl bg-base-100/80 ring-1 ring-base-200/80 divide-y divide-base-200/80 dark:bg-base-800/50 dark:ring-base-700/50 dark:divide-base-700/50"
+							>
+								{#each group.tabIds as tabId (tabId)}
+									{@const tab = adminSettings.find((setting) => setting.id === tabId)}
+									{#if tab}
+										<button
+											role="tab"
+											aria-controls={adminTabPanelId(tab.id)}
+											aria-selected={selectedTab === tab.id}
+											class={mobileTabButtonClass(selectedTab === tab.id)}
+											on:click={() => selectTab(tab.id)}
+										>
+											<AdminTabIcon
+												id={adminTabSegment(tab.id)}
+												className="size-5 shrink-0"
+												strokeWidth="1.8"
+											/>
+											<span
+												class="min-w-0 flex-1 truncate text-[15px] text-base-800 dark:text-base-200"
+												>{tab.title}</span
+											>
+											<ChevronRight
+												className="size-4 shrink-0 text-base-300 dark:text-base-600"
+												strokeWidth="2"
+											/>
+										</button>
+									{/if}
+								{/each}
+							</div>
+						{/if}
+					{/each}
+				</div>
+			{/if}
+
+			{#if filteredSettings.length === 0}
+				<div class="px-4 py-6 text-sm text-base-500 dark:text-base-400">
+					{$i18n.t('No matches')}
+				</div>
+			{/if}
+		</div>
+		{:else}
 		<div class="relative flex min-w-0 flex-1 min-h-0 flex-col">
 			<div
 				bind:this={tabsElement}
@@ -1175,6 +1329,7 @@
 					: ''} hidden sidebar-bg-gradient-to-t bg-linear-to-t from-base-50 dark:from-base-950 to-transparent pointer-events-none absolute inset-x-0 bottom-0 h-6"
 			></div>
 		</div>
+		{/if}
 
 		{#if pinnedAbout}
 			<div role="tablist" aria-label={$i18n.t('Data')} class="shrink-0 mx-2 mb-2">
@@ -1226,20 +1381,28 @@
 	</nav>
 
 	<div class="flex-1 min-w-0 min-h-0 flex flex-col">
-		<nav
-			aria-label={$i18n.t('Breadcrumb')}
-			class="shrink-0 flex items-center h-7 mt-2 px-4 md:px-5"
-		>
-			<ol class="flex items-center gap-1.5 min-w-0 text-[0.8125rem]">
-				<li class="shrink-0 text-base-600 dark:text-base-400">{$i18n.t('Settings')}</li>
-				<li class="flex shrink-0 text-base-400 dark:text-base-600" aria-hidden="true">
-					<ChevronRight className="size-3" strokeWidth="2" />
-				</li>
-				<li class="truncate text-base-900 dark:text-base-0" aria-current="page">
+		{#if $mobile}
+			<div class="shrink-0 px-4 pt-1 pb-3">
+				<h2 class="truncate text-[1.375rem] font-semibold text-base-900 dark:text-base-0">
 					{availableSettings.find((tab) => tab.id === selectedTab)?.title ?? ''}
-				</li>
-			</ol>
-		</nav>
+				</h2>
+			</div>
+		{:else}
+			<nav
+				aria-label={$i18n.t('Breadcrumb')}
+				class="shrink-0 flex items-center h-7 mt-2 px-4 md:px-5"
+			>
+				<ol class="flex items-center gap-1.5 min-w-0 text-[0.8125rem]">
+					<li class="shrink-0 text-base-600 dark:text-base-400">{$i18n.t('Settings')}</li>
+					<li class="flex shrink-0 text-base-400 dark:text-base-600" aria-hidden="true">
+						<ChevronRight className="size-3" strokeWidth="2" />
+					</li>
+					<li class="truncate text-base-900 dark:text-base-0" aria-current="page">
+						{availableSettings.find((tab) => tab.id === selectedTab)?.title ?? ''}
+					</li>
+				</ol>
+			</nav>
+		{/if}
 		<div
 			class="flex-1 min-h-0 overflow-hidden {fullWidthTabs.includes(selectedTab)
 				? 'mt-1'
