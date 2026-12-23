@@ -115,8 +115,13 @@
 	{/if}
 	<div class="max-h-[22rem] overflow-y-scroll">
 		{#if loading && (!chatList || chatList.length === 0)}
-			<div class="flex justify-center py-8">
-				<Spinner />
+			<div class="flex flex-col gap-1 py-2" aria-hidden="true">
+				{#each [0, 1, 2, 3, 4] as i (i)}
+					<div class="flex items-center gap-3 rounded-xl px-3 py-3">
+						<div class="h-3.5 flex-1 animate-pulse rounded bg-base-200 dark:bg-base-800"></div>
+						<div class="h-3 w-10 shrink-0 animate-pulse rounded bg-base-200 dark:bg-base-800"></div>
+					</div>
+				{/each}
 			</div>
 		{:else if !chatList || chatList.length === 0}
 			<div class="text-center text-base-500 text-sm py-8">
@@ -135,7 +140,7 @@
 				{/if}
 
 				<div
-					class="w-full flex items-center rounded-lg text-sm py-2 px-3 hover:bg-base-50 dark:hover:bg-base-850"
+					class="w-full flex items-center rounded-xl text-sm py-2.5 px-3 max-md:min-h-12 hover:bg-base-50 dark:hover:bg-base-850"
 				>
 					{#if showUserInfo && chat.user_id}
 						<div class="w-32 shrink-0 flex items-center gap-2">
@@ -160,7 +165,7 @@
 					</a>
 
 					<div class="{showUserInfo ? 'w-28' : 'basis-2/5'} flex items-center justify-end">
-						<div class="hidden sm:flex text-base-500 dark:text-base-400 text-xs">
+						<div class="flex text-base-500 dark:text-base-400 text-xs max-md:text-[0.6875rem]">
 							{dayjs(chat.updated_at * 1000)
 								.locale($i18n.language)
 								.calendar(null, {

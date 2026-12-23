@@ -14,9 +14,12 @@
 	export let onRequestClose: (() => void) | null = null;
 	export let ariaLabel: string | undefined = undefined;
 	export let autofocus = false;
+	export let mobileSheet = false;
 	const requestClose = () => (onRequestClose ? onRequestClose() : (show = false));
 
 	let backdropClick = false;
+	let sheetMode = false;
+	$: sheetMode = mobileSheet && $mobile;
 	let modalElement: HTMLDivElement | null = null;
 	let previousOverflow: string | null = null;
 	// Create focus trap to trap user tabs inside modal
@@ -182,7 +185,9 @@
 		aria-label={ariaLabel}
 		role="dialog"
 		tabindex="-1"
-		class="modal fixed top-0 end-0 start-0 bottom-0 bg-base-1000/45 dark:bg-base-1000/60 w-full h-screen max-h-[100dvh] {containerClassName}  flex justify-center z-9999 overflow-y-auto overscroll-contain"
+		class="modal fixed top-0 end-0 start-0 bottom-0 bg-base-1000/45 dark:bg-base-1000/60 w-full h-screen max-h-[100dvh] {containerClassName} flex {sheetMode
+			? 'items-end'
+			: 'justify-center'} z-9999 overflow-y-auto overscroll-contain"
 		style="scrollbar-gutter: stable;"
 		in:fade|global={{ duration: 10 }}
 		on:mousedown|capture={(e) => {
@@ -200,12 +205,20 @@
 		<div
 			class="m-auto max-w-full {sizeToWidth(size)} {size !== 'full'
 				? 'mx-2'
-				: ''} shadow-3xl min-h-fit scrollbar-hidden {className} border border-base-0 dark:border-base-850"
-			in:flyAndScale|global
+				: ''} shadow-3xl min-h-fit scrollbar-hidden {className} border border-base-0 dark:border-base-850 {sheetMode
+				? 'm-0! w-full! max-w-full! max-h-[85dvh] overflow-y-auto overscroll-contain rounded-b-none rounded-t-3xl pb-[env(safe-area-inset-bottom)]'
+				: ''}"
+			in:flyAndScale|global={{ y: sheetMode ? 320 : -8, start: sheetMode ? 1 : 0.95 }}
 			on:mousedown={(e) => {
 				e.stopPropagation();
 			}}
 		>
+			{#if sheetMode}
+				<div
+					class="mx-auto mt-2.5 mb-1 h-1 w-10 shrink-0 rounded-full bg-base-300 dark:bg-base-700"
+					aria-hidden="true"
+				></div>
+			{/if}
 			<slot />
 		</div>
 	</div>

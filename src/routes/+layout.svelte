@@ -24,6 +24,7 @@
 	import { createPyodideWorker } from '$lib/pyodide/createPyodideWorker';
 	import { toast } from 'svelte-sonner';
 	import Toaster from '$lib/components/common/Toaster.svelte';
+	import PwaPrompts from '$lib/components/common/PwaPrompts.svelte';
 
 	import { onMount, tick, setContext, onDestroy } from 'svelte';
 	import {
@@ -1436,3 +1437,5 @@
 <div aria-live="polite">
 	<Toaster />
 </div>
+
+<PwaPrompts />

@@ -197,7 +197,7 @@
 			? id === $page.params.id
 			: (id === $chatId && !$selectedFolder) || id === $activeChatTabId);
 	// app.css insets chat rows further than other sidebar rows; beside those, start where they do.
-	$: chatItemClass = ` w-full flex justify-between rounded-xl px-2 py-1.5 ${showIcon ? 'ps-2!' : ''} ${
+	$: chatItemClass = ` w-full flex justify-between rounded-xl px-2 py-1.5 max-md:min-h-11 max-md:py-2 ${showIcon ? 'ps-2!' : ''} ${
 		current || confirmEdit
 			? ($settings?.highContrastMode ?? false)
 				? 'bg-accent-soft selected'

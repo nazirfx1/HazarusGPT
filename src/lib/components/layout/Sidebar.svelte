@@ -107,6 +107,7 @@
 	import ChatItem from './Sidebar/ChatItem.svelte';
 	import Spinner from '../common/Spinner.svelte';
 	import Loader from '../common/Loader.svelte';
+	import ChevronDown from '../icons/ChevronDown.svelte';
 	import NewFolderAlt from '../icons/NewFolderAlt.svelte';
 	import FolderOpen from '../icons/FolderOpen.svelte';
 	import SidebarSection from './Sidebar/Section.svelte';
@@ -157,6 +158,50 @@
 	const SIDEBAR_SECTIONS = ['pinned', 'teams', 'models', 'channels', 'folders', 'chats'];
 
 	let scrollTop = 0;
+
+	// Pull-to-refresh state (mobile chat list)
+	let ptrStartY: number | null = null;
+	let ptrPull = 0;
+	let ptrRefreshing = false;
+	const PTR_THRESHOLD = 64;
+	const ptrVibrate = () => {
+		try {
+			navigator.vibrate?.(8);
+		} catch {
+			/* haptics unsupported */
+		}
+	};
+	const ptrTouchStart = (e: TouchEvent) => {
+		if (!$mobile || ptrRefreshing) return;
+		const el = e.currentTarget as HTMLElement;
+		if (el.scrollTop <= 0) ptrStartY = e.touches[0].clientY;
+	};
+	const ptrTouchMove = (e: TouchEvent) => {
+		if (ptrStartY === null || ptrRefreshing) return;
+		const dy = e.touches[0].clientY - ptrStartY;
+		if (dy <= 0) {
+			ptrPull = 0;
+			return;
+		}
+		ptrPull = Math.min(dy * 0.45, 96);
+		e.preventDefault();
+	};
+	const ptrTouchEnd = async () => {
+		if (ptrStartY === null) return;
+		ptrStartY = null;
+		if (ptrPull >= PTR_THRESHOLD && !ptrRefreshing) {
+			ptrRefreshing = true;
+			ptrVibrate();
+			try {
+				await refreshChatRows();
+			} finally {
+				ptrRefreshing = false;
+				ptrPull = 0;
+			}
+		} else {
+			ptrPull = 0;
+		}
+	};
 
 	let navElement: HTMLDivElement;
 	let openSidebarButton: HTMLButtonElement;
@@ -1827,6 +1872,8 @@
 				{/if}
 
 				<div
+					role="region"
+					aria-label={$i18n.t('Chat list')}
 					class="relative flex flex-col flex-1 overflow-y-auto scrollbar-hidden space-y-1.5 {$mobile
 						? 'pt-1.5'
 						: ''} pb-2.5"
@@ -1838,7 +1885,34 @@
 							scrollTop = e.target.scrollTop;
 						}
 					}}
+					on:touchstart={ptrTouchStart}
+					on:touchmove={ptrTouchMove}
+					on:touchend={ptrTouchEnd}
+					on:touchcancel={() => {
+						ptrStartY = null;
+						ptrPull = 0;
+					}}
 				>
+					{#if $mobile && (ptrPull > 4 || ptrRefreshing)}
+						<div
+							class="pointer-events-none sticky -top-1 z-10 flex justify-center transition-opacity"
+							style:opacity={ptrRefreshing ? 1 : Math.min(ptrPull / PTR_THRESHOLD, 1)}
+							style:transform={`translateY(${Math.max(ptrPull - 8, 0)}px)`}
+							aria-hidden="true"
+						>
+							<div
+								class="flex size-8 items-center justify-center rounded-full bg-base-0 shadow-md ring-1 ring-base-200 dark:bg-base-900 dark:ring-base-800"
+							>
+								{#if ptrRefreshing}
+									<Spinner className="size-4" />
+								{:else}
+									<ChevronDown
+										className="size-4 text-base-500 transition-transform dark:text-base-400"
+									/>
+								{/if}
+							</div>
+						</div>
+					{/if}
 					<div class="pb-1">
 						<div id="pinned-menu-items-list">
 							{#each pinnedItems as itemId (itemId)}

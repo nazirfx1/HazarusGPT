@@ -278,6 +278,7 @@
 <Modal
 	size="lg"
 	bind:show
+	mobileSheet
 	onRequestClose={() => {
 		if (!operation) show = false;
 	}}

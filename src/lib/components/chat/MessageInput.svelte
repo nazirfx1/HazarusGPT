@@ -2200,6 +2200,11 @@
 					<form
 						class="w-full flex flex-col gap-1.5 {recording || audioRecording ? 'hidden' : ''}"
 						on:submit|preventDefault={() => {
+							try {
+								navigator.vibrate?.(12);
+							} catch {
+								/* haptics unsupported */
+							}
 							dispatch('submit', prompt);
 						}}
 					>
@@ -3153,7 +3158,7 @@
 													content={callActive ? $i18n.t('Call in progress') : $i18n.t('Voice mode')}
 												>
 													<button
-														class=" bg-accent text-white hover:bg-accent-strong dark:bg-accent dark:text-white dark:hover:bg-accent-strong transition rounded-full p-[0.3125rem] self-center"
+														class=" bg-accent text-white hover:bg-accent-strong dark:bg-accent dark:text-white dark:hover:bg-accent-strong transition rounded-full p-[0.3125rem] max-md:p-2 self-center"
 														class:call-active={callActive}
 														type="button"
 														on:click={async () => {
@@ -3214,7 +3219,7 @@
 															? $i18n.t('Return to call')
 															: $i18n.t('Voice mode')}
 													>
-														<Voice className="size-5" strokeWidth="2.5" />
+														<Voice className="size-5 max-md:size-6" strokeWidth="2.5" />
 													</button>
 												</Tooltip>
 											</div>
@@ -3229,7 +3234,7 @@
 														aria-label={$i18n.t('Send message')}
 														class="{!(prompt === '' && files.length === 0)
 															? 'bg-accent text-white hover:bg-accent-strong dark:bg-accent dark:hover:bg-accent-strong '
-															: 'text-base-0 bg-base-200 dark:text-base-900 dark:bg-base-700 disabled'} transition rounded-full p-[0.3125rem] self-center"
+															: 'text-base-0 bg-base-200 dark:text-base-900 dark:bg-base-700 disabled'} transition rounded-full p-[0.3125rem] max-md:p-2 self-center"
 														type="submit"
 														disabled={prompt === '' && files.length === 0}
 													>
@@ -3237,7 +3242,7 @@
 															xmlns="http://www.w3.org/2000/svg"
 															viewBox="0 0 16 16"
 															fill="currentColor"
-															class="size-5"
+															class="size-5 max-md:size-6"
 														>
 															<path
 																fill-rule="evenodd"
