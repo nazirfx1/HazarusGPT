@@ -90,6 +90,7 @@
 		lastShow = show;
 		search = '';
 		showSearch = false;
+		mobilePane = 'list';
 		if (show && typeof show === 'object') {
 			selectedTab = show.tab;
 			tabState = show.state ?? null;
@@ -203,9 +204,9 @@
 		[]
 	);
 	const settingGroupHeadingClass = (first: boolean) =>
-		`hidden md:block shrink-0 text-[0.6875rem] text-base-500 dark:text-base-400 px-2 ${
-			first ? 'mt-0.5' : 'mt-2'
-		} mb-0.5`;
+		`shrink-0 text-[0.6875rem] text-base-500 dark:text-base-400 px-4 md:px-2 ${
+			first ? 'mt-0.5' : 'mt-3 md:mt-2'
+		} mb-1 md:mb-0.5`;
 
 	let allSettings: SettingsTab[];
 	$: allSettings = [
@@ -668,13 +669,30 @@
 	});
 
 	const selectTab = (id: string) => {
-		if (!availableSettings.some((tab) => tab.id === id) || id === selectedTab) return;
+		if (!availableSettings.some((tab) => tab.id === id)) return;
+		if (id === selectedTab) {
+			if ($mobile) mobilePane = 'detail';
+			return;
+		}
 		if (!canLeave()) return;
 		dirty = false;
 		selectedTab = id;
+		if ($mobile) mobilePane = 'detail';
+	};
+
+	// Mobile drill-down: the tab list is the root pane; picking a tab pushes its
+	// content full-screen and the header back button returns to the list.
+	let mobilePane: 'list' | 'detail' = 'list';
+	const mobileBack = () => {
+		if ($mobile && mobilePane === 'detail') {
+			mobilePane = 'list';
+		} else {
+			close();
+		}
 	};
 
 	const toggleSearch = async () => {
+		if ($mobile && mobilePane === 'detail') mobilePane = 'list';
 		showSearch = !(showSearch || search);
 		if (!showSearch) search = '';
 		await tick();
@@ -776,7 +794,7 @@
 	].join(' ');
 
 	const tabButtonClass = (active: boolean) =>
-		`flex items-center gap-1.5 h-9 md:h-7 px-3 md:px-2 md:w-full shrink-0 rounded-xl md:rounded-lg text-[0.8125rem] md:text-xs text-start transition-colors duration-75 ${
+		`flex items-center gap-1.5 h-11 md:h-7 px-4 md:px-2 md:w-full max-md:w-full shrink-0 rounded-none md:rounded-lg text-sm md:text-xs text-start transition-colors duration-75 relative max-md:after:content-['›'] max-md:after:absolute max-md:after:end-3 max-md:after:top-1/2 max-md:after:-translate-y-1/2 max-md:after:text-base-400 max-md:after:text-lg ${
 			active
 				? 'text-base-900 dark:text-base-0 bg-base-1000/[0.035] dark:bg-base-0/[0.045]'
 				: 'text-base-700 hover:text-base-900 dark:text-base-300 dark:hover:text-base-100'
@@ -862,7 +880,7 @@
 			<button
 				class="flex items-center gap-1.5 h-9 md:h-7 px-2 -ms-1 rounded-lg text-sm md:text-xs font-medium text-base-800 dark:text-base-200 hover:bg-base-1000/[0.035] dark:hover:bg-base-0/[0.045] transition-colors duration-75"
 				type="button"
-				on:click={close}
+				on:click={mobileBack}
 			>
 				<span class="flex size-4 shrink-0 items-center justify-center">
 					<ChevronLeft className="size-4 md:size-3" strokeWidth="2" />
@@ -910,17 +928,15 @@
 				: ''}
 		</div>
 
+		{#if !$mobile || mobilePane === 'list'}
 		<div class="relative flex min-w-0 flex-1 min-h-0 flex-col">
 			<div
 				bind:this={tabsElement}
 				on:scroll={updateTabsFade}
-				on:wheel={(e) => {
-					if ($mobile && e.deltaY !== 0 && !e.ctrlKey) {
-						e.preventDefault();
-						e.currentTarget.scrollLeft += e.deltaY;
-					}
-				}}
-				class="tabs scrollbar-none max-h-36 md:max-h-none flex min-w-0 flex-1 min-h-0 overflow-x-auto md:overflow-x-hidden md:overflow-y-auto md:flex-col p-1.5 ps-2 md:px-2 gap-1 md:gap-px"
+				class="tabs scrollbar-none {($mobile
+					? 'max-h-none flex-col overflow-y-auto'
+					: 'max-h-36 overflow-x-auto md:overflow-x-hidden md:overflow-y-auto md:flex-col')}
+					md:max-h-none flex min-w-0 flex-1 min-h-0 p-1.5 ps-2 md:px-2 gap-1 md:gap-px"
 			>
 				{#if listedPersonalSettings.length > 0}
 					<div role="tablist" aria-label={$i18n.t('Personal')} class="contents">
@@ -1175,6 +1191,7 @@
 					<span>{$i18n.t('settings.personal.about.title')}</span>
 				</button>
 			</div>
+		{/if}
 		{/if}
 
 		{#if !$mobile}
