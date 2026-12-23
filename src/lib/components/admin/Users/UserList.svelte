@@ -460,7 +460,7 @@
 							: ''}"
 						role="button"
 						tabindex="0"
-						aria-selected={selectedIds.includes(user.id)}
+						aria-pressed={selectedIds.includes(user.id)}
 						on:click={() => (drawerUser = user)}
 						on:keydown={(e) => e.key === 'Enter' && (drawerUser = user)}
 					>

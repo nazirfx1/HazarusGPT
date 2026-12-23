@@ -4,7 +4,7 @@
 	import { toast } from 'svelte-sonner';
 
 	import dayjs from '$lib/dayjs';
-	import { folders, settings, user } from '$lib/stores';
+	import { folders, mobile, settings, user } from '$lib/stores';
 	import { isPinned, pins, refreshPins, togglePin } from '$lib/stores/pins';
 	import { getNoteById, updateNoteById, updateNoteFolderIdById } from '$lib/apis/notes';
 	import { refreshFolderChatLists } from '$lib/stores/chatList';
@@ -115,7 +115,7 @@
 <li
 	bind:this={element}
 	data-note-item
-	class="group flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-xl px-2 py-[0.375rem] text-start transition hover:bg-base-50 focus-within:bg-base-50 dark:hover:bg-base-900 dark:focus-within:bg-base-900"
+	class="group flex {$mobile ? 'min-h-11' : 'min-h-8'} w-full cursor-pointer items-center gap-2 rounded-xl px-2 py-[0.375rem] text-start transition hover:bg-base-50 focus-within:bg-base-50 dark:hover:bg-base-900 dark:focus-within:bg-base-900"
 	draggable={!renaming}
 	on:dragstart={(event) => setNoteDragData(event, note, href)}
 	on:click={clickHandler}

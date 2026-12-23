@@ -474,6 +474,7 @@
 								</div>
 								<div class="flex shrink-0 flex-col items-end gap-1.5">
 									{#if item?.write_access}
+										<!-- svelte-ignore a11y-click-events-have-key-events -->
 										<div on:click|stopPropagation>
 											<ItemMenu
 												onComment={(request) => (comments = request)}

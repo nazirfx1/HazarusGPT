@@ -39,6 +39,10 @@
 	/** Position against the visual viewport, e.g. when the mobile keyboard is open */
 	export let visualViewportAware = false;
 
+	/** Render as a bottom sheet on mobile instead of an anchored popover */
+	export let sheet = false;
+	$: sheetMode = sheet && $mobile;
+
 	export let role: 'menu' | 'dialog' = 'menu';
 	export let ariaLabel: string | undefined = undefined;
 
@@ -305,9 +309,24 @@
 		contentEl.style.maxHeight = resolvedMaxHeight;
 	}
 
+	function positionSheet() {
+		if (!contentEl) return;
+		contentEl.style.position = 'fixed';
+		contentEl.style.top = 'auto';
+		contentEl.style.bottom = '0';
+		contentEl.style.left = '0';
+		contentEl.style.right = '0';
+		contentEl.style.width = '100%';
+		contentEl.style.maxHeight = '75dvh';
+		contentEl.style.margin = '0';
+		contentEl.style.transform = 'none';
+	}
+
 	function positionContent() {
 		if (!show) return;
-		if (visualViewportAware) {
+		if (sheetMode) {
+			positionSheet();
+		} else if (visualViewportAware) {
 			positionContentVisualViewport();
 		} else {
 			positionContentDefault();

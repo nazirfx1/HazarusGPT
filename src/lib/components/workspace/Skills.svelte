@@ -526,6 +526,7 @@
 								</div>
 							</div>
 							<div class="flex shrink-0 flex-col items-end gap-1.5">
+								<!-- svelte-ignore a11y-click-events-have-key-events -->
 								<div class="flex items-center gap-1" on:click|stopPropagation>
 									{#if skill.write_access}
 										<SkillMenu

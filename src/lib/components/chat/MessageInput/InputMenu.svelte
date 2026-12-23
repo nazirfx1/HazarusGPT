@@ -208,8 +208,11 @@
 	bind:show
 	{closeOnOutsideClick}
 	visualViewportAware
-	maxHeight={hasInternalList ? '18rem' : undefined}
-	contentClass="flex flex-col overflow-hidden!"
+	sheet
+	maxHeight={$mobile ? '75dvh' : hasInternalList ? '18rem' : undefined}
+	contentClass="flex flex-col overflow-hidden! {$mobile
+		? 'rounded-t-2xl border-t border-base-200 bg-base-0 dark:border-base-800 dark:bg-base-900'
+		: ''}"
 	onOpenChange={(state) => {
 		if (state === false) {
 			onClose();
@@ -237,10 +240,15 @@
 		}}
 	>
 		<DropdownMenu
-			className="w-70 min-h-0 transition {hasInternalList
+			className="{($mobile ? 'w-full' : 'w-70')} min-h-0 transition {hasInternalList
 				? 'flex flex-col overflow-hidden'
 				: 'overflow-y-auto overflow-x-hidden scrollbar-thin'}"
 		>
+			{#if $mobile}
+				<div class="flex shrink-0 justify-center pb-1 pt-2">
+					<div class="h-1 w-9 rounded-full bg-base-300 dark:bg-base-700"></div>
+				</div>
+			{/if}
 			{#if tab === ''}
 				<div in:fly={{ x: -20, duration: 150 }}>
 					{#if toolPermissionsEnabled}
