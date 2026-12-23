@@ -39,9 +39,9 @@
 	/** Position against the visual viewport, e.g. when the mobile keyboard is open */
 	export let visualViewportAware = false;
 
-	/** Render as a bottom sheet on mobile instead of an anchored popover */
-	export let sheet = false;
-	$: sheetMode = sheet && $mobile;
+	/** Render as a bottom sheet on mobile instead of an anchored popover. Sheets are the default on mobile; pass sheet={false} to keep the anchored popover. */
+	export let sheet: boolean | undefined = undefined;
+	$: sheetMode = $mobile && sheet !== false;
 
 	export let role: 'menu' | 'dialog' = 'menu';
 	export let ariaLabel: string | undefined = undefined;
@@ -519,7 +519,9 @@
 		use:portal
 		bind:this={contentEl}
 		data-dropdown
-		class="no-drag-region {heightConstrained ? 'overflow-y-auto' : ''} {contentClass}"
+		class="no-drag-region {heightConstrained ? 'overflow-y-auto' : ''} {contentClass} {sheetMode
+			? '[&>*]:w-full! [&>*]:rounded-b-none!'
+			: ''}"
 		{role}
 		aria-label={ariaLabel}
 		tabindex="-1"

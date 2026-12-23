@@ -53,6 +53,18 @@
 
 		contentEl.style.position = 'fixed';
 		contentEl.style.zIndex = '9999';
+
+		if ($mobile) {
+			contentEl.style.top = 'auto';
+			contentEl.style.bottom = '0';
+			contentEl.style.left = '0';
+			contentEl.style.right = '0';
+			contentEl.style.width = '100%';
+			contentEl.style.minWidth = '0';
+			contentEl.style.maxHeight = '75dvh';
+			return;
+		}
+
 		contentEl.style.top = `${rect.bottom + 4}px`;
 		contentEl.style.left = `${rect.left}px`;
 		contentEl.style.minWidth = `${rect.width}px`;
@@ -119,9 +131,21 @@
 </button>
 
 {#if open}
-	<div use:portal bind:this={contentEl} transition:flyAndScale>
+	<div
+		use:portal
+		bind:this={contentEl}
+		transition:flyAndScale
+		class={$mobile
+			? 'overflow-hidden rounded-t-3xl bg-base-0 shadow-2xl dark:bg-base-900'
+			: ''}
+	>
+		{#if $mobile}
+			<div class="flex justify-center pb-1 pt-2.5" aria-hidden="true">
+				<div class="h-1 w-9 rounded-full bg-base-300 dark:bg-base-700"></div>
+			</div>
+		{/if}
 		<div
-			class="rounded-2xl min-w-[10.625rem] max-h-72 overflow-y-auto p-1 border border-base-100 dark:border-base-800 bg-base-0 dark:bg-base-850 dark:text-base-0 shadow-lg"
+			class="rounded-2xl {$mobile ? 'w-full max-h-[calc(75dvh-2.5rem)] overflow-y-auto border-0! bg-transparent! p-1.5 shadow-none!' : 'min-w-[10.625rem] max-h-72 overflow-y-auto p-1 border border-base-100 dark:border-base-800 bg-base-0 dark:bg-base-850 dark:text-base-0 shadow-lg'}"
 			role="listbox"
 			aria-multiselectable="true"
 			aria-label={placeholder}

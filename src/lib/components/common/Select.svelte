@@ -74,6 +74,18 @@
 
 		contentEl.style.position = 'fixed';
 		contentEl.style.zIndex = '9999';
+
+		if ($mobile) {
+			contentEl.style.top = 'auto';
+			contentEl.style.bottom = '0';
+			contentEl.style.left = '0';
+			contentEl.style.right = '0';
+			contentEl.style.width = '100%';
+			contentEl.style.minWidth = '0';
+			contentEl.style.maxHeight = '75dvh';
+			return;
+		}
+
 		contentEl.style.minWidth = `${rect.width}px`;
 
 		const contentHeight = contentEl.offsetHeight || 0;
@@ -183,8 +195,23 @@
 </button>
 
 {#if open}
-	<div use:portal bind:this={contentEl} transition:flyAndScale>
-		<DropdownMenu className={contentClass} style={`max-height: ${maxHeight}; overflow-y: auto;`}>
+	<div
+		use:portal
+		bind:this={contentEl}
+		transition:flyAndScale
+		class={$mobile
+			? 'overflow-hidden rounded-t-3xl bg-base-0 shadow-2xl dark:bg-base-900'
+			: ''}
+	>
+		{#if $mobile}
+			<div class="flex justify-center pb-1 pt-2.5" aria-hidden="true">
+				<div class="h-1 w-9 rounded-full bg-base-300 dark:bg-base-700"></div>
+			</div>
+		{/if}
+		<DropdownMenu
+			className={$mobile ? 'w-full rounded-none! border-0! shadow-none!' : contentClass}
+			style={`max-height: ${$mobile ? 'calc(75dvh - 2rem)' : maxHeight}; overflow-y: auto;`}
+		>
 			<slot {open} {selectItem}>
 				{#each items as item}
 					<button

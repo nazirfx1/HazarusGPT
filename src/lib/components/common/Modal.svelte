@@ -14,12 +14,13 @@
 	export let onRequestClose: (() => void) | null = null;
 	export let ariaLabel: string | undefined = undefined;
 	export let autofocus = false;
-	export let mobileSheet = false;
+	/** Render as a bottom sheet on mobile. Defaults to sheet for non-full modals on mobile; pass false to keep the centered dialog, true to force it. */
+	export let mobileSheet: boolean | undefined = undefined;
 	const requestClose = () => (onRequestClose ? onRequestClose() : (show = false));
 
 	let backdropClick = false;
 	let sheetMode = false;
-	$: sheetMode = mobileSheet && $mobile;
+	$: sheetMode = $mobile && mobileSheet !== false && size !== 'full';
 	let modalElement: HTMLDivElement | null = null;
 	let previousOverflow: string | null = null;
 	// Create focus trap to trap user tabs inside modal

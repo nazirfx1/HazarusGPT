@@ -1406,10 +1406,12 @@
 		<div
 			class="flex-1 min-h-0 overflow-hidden {fullWidthTabs.includes(selectedTab)
 				? 'mt-1'
-				: 'mt-3'} pb-3 {pagePaddingClass} {($settings?.widescreenMode ?? null) ||
-			fullWidthTabs.includes(selectedTab)
-				? ''
-				: chatWidthClass}"
+				: 'mt-3'} pb-3 {$mobile
+				? 'px-4'
+				: `${pagePaddingClass} ${($settings?.widescreenMode ?? null) ||
+					fullWidthTabs.includes(selectedTab)
+					? ''
+					: chatWidthClass}`}"
 			id={isAdminTab(selectedTab) ? adminTabPanelId(selectedTab) : undefined}
 		>
 			{#if selectedTab === 'general'}
