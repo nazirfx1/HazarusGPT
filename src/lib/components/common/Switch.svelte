@@ -2,7 +2,7 @@
 	import { Switch } from 'bits-ui';
 
 	import { createEventDispatcher, tick, getContext } from 'svelte';
-	import { settings } from '$lib/stores';
+	import { settings, mobile } from '$lib/stores';
 
 	import Tooltip from './Tooltip.svelte';
 	export let state = true;
@@ -38,7 +38,7 @@
 			id={id || (ariaLabelledbyId ? `${ariaLabelledbyId}-control` : '')}
 			aria-labelledby={ariaLabelledbyId || undefined}
 			aria-label={ariaLabel || undefined}
-			class="focus-ring relative h-4 min-h-4 w-7 shrink-0 cursor-pointer rounded-full mx-[0.0625rem] transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50 {($settings?.highContrastMode ??
+			class="focus-ring relative {$mobile ? 'h-5 min-h-5 w-9 mx-0' : 'h-4 min-h-4 w-7 mx-[0.0625rem]'} shrink-0 cursor-pointer rounded-full transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50 {($settings?.highContrastMode ??
 			false)
 				? 'focus:outline focus:outline-2 focus:outline-base-800! focus:dark:outline-base-200!'
 				: ''} {state
@@ -52,7 +52,9 @@
 			}}
 		>
 			<Switch.Thumb
-				class="pointer-events-none absolute top-[0.125rem] block h-3 w-3 shrink-0 rounded-full transition-all duration-150 data-[state=checked]:start-[0.875rem] data-[state=checked]:bg-base-0 data-[state=checked]:dark:bg-base-1000 data-[state=unchecked]:start-[0.125rem] data-[state=unchecked]:bg-base-0 {($settings?.highContrastMode ??
+				class="pointer-events-none absolute top-[0.125rem] block {$mobile ? 'h-4 w-4' : 'h-3 w-3'} shrink-0 rounded-full transition-all duration-150 {$mobile
+					? 'data-[state=checked]:start-[1rem]'
+					: 'data-[state=checked]:start-[0.875rem]'} data-[state=checked]:bg-base-0 data-[state=checked]:dark:bg-base-1000 data-[state=unchecked]:start-[0.125rem] data-[state=unchecked]:bg-base-0 {($settings?.highContrastMode ??
 				false)
 					? 'data-[state=unchecked]:dark:bg-base-900'
 					: 'data-[state=unchecked]:dark:bg-base-500'}"

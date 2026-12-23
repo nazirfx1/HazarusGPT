@@ -342,7 +342,7 @@
 
 				<div class="flex justify-end">
 					<button
-						class="flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-accent px-2.5 text-xs font-normal text-white transition hover:bg-accent-strong disabled:opacity-60 dark:bg-accent dark:text-white dark:hover:bg-accent-strong"
+						class="flex h-9 md:h-7 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-accent px-4 md:px-2.5 text-[15px] md:text-xs font-normal text-white transition hover:bg-accent-strong disabled:opacity-60 dark:bg-accent dark:text-white dark:hover:bg-accent-strong"
 						on:click={closeModal}
 					>
 						{$i18n.t('Done')}
@@ -358,7 +358,7 @@
 
 				<div class="flex justify-end">
 					<button
-						class="flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-accent px-2.5 text-xs font-normal text-white transition hover:bg-accent-strong disabled:opacity-60 dark:bg-accent dark:text-white dark:hover:bg-accent-strong"
+						class="flex h-9 md:h-7 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-accent px-4 md:px-2.5 text-[15px] md:text-xs font-normal text-white transition hover:bg-accent-strong disabled:opacity-60 dark:bg-accent dark:text-white dark:hover:bg-accent-strong"
 						on:click={() => {
 							error = false;
 							errorMessage = '';
@@ -502,7 +502,7 @@
 					</button>
 
 					<button
-						class="flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-accent px-2.5 text-xs font-normal text-white transition hover:bg-accent-strong disabled:opacity-60 dark:bg-accent dark:text-white dark:hover:bg-accent-strong"
+						class="flex h-9 md:h-7 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-accent px-4 md:px-2.5 text-[15px] md:text-xs font-normal text-white transition hover:bg-accent-strong disabled:opacity-60 dark:bg-accent dark:text-white dark:hover:bg-accent-strong"
 						on:click={syncStats}
 						disabled={syncing}
 					>

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { mobile } from '$lib/stores';
+
 	export let label = '';
 	export let description = '';
 	export let forId = '';
@@ -7,7 +9,7 @@
 
 <div class={className}>
 	{#if label}
-		<label class="text-xs text-base-800 dark:text-base-200" for={forId || undefined}>
+		<label class="{$mobile ? 'text-[15px]' : 'text-xs'} text-base-800 dark:text-base-200" for={forId || undefined}>
 			{label}
 		</label>
 	{/if}
@@ -17,7 +19,7 @@
 	</div>
 
 	{#if description}
-		<p class="mt-0.5 text-[0.6875rem] text-base-500 dark:text-base-400">
+		<p class="mt-0.5 {$mobile ? 'text-[13px]' : 'text-[0.6875rem]'} text-base-500 dark:text-base-400">
 			{description}
 		</p>
 	{/if}

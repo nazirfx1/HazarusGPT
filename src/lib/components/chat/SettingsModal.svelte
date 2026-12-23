@@ -964,7 +964,7 @@
 
 		{#if !$mobile || mobilePane === 'list'}
 		{#if $mobile}
-		<div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-10 pt-1">
+		<div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-10 pt-2">
 			{#if listedPersonalSettings.length > 0}
 				<div class="flex flex-col gap-6">
 					{#each personalTabGroups as group (group.title)}

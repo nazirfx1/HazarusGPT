@@ -2,6 +2,7 @@
 	const i18n = getContext('i18n');
 	import { getContext } from 'svelte';
 	import { v4 as uuidv4 } from 'uuid';
+	import { mobile } from '$lib/stores';
 	export let id = `password-input-${uuidv4()}`;
 	export let value: string = '';
 	export let placeholder = '';
@@ -22,11 +23,11 @@
 
 	$: outerClass =
 		variant === 'settings'
-			? `${outerClassName} h-7 items-center rounded-lg border border-base-100/50 bg-base-50/40 px-2 transition-colors focus-within:border-blue-400 dark:border-base-0/[0.04] dark:bg-base-0/[0.03] dark:focus-within:border-blue-500`
+			? `${outerClassName} ${$mobile ? 'h-11' : 'h-7'} items-center rounded-xl md:rounded-lg border border-base-100/50 bg-base-50/40 ${$mobile ? 'px-3.5' : 'px-2'} transition-colors focus-within:border-blue-400 dark:border-base-0/[0.04] dark:bg-base-0/[0.03] dark:focus-within:border-blue-500`
 			: outerClassName;
 	$: inputBaseClass =
 		variant === 'settings'
-			? 'min-w-0 flex-1 bg-transparent text-xs text-base-700 outline-hidden placeholder:text-base-300 disabled:text-base-500 dark:text-base-300 dark:placeholder:text-base-700'
+			? `min-w-0 flex-1 bg-transparent ${$mobile ? 'text-[15px]' : 'text-xs'} text-base-700 outline-hidden placeholder:text-base-300 disabled:text-base-500 dark:text-base-300 dark:placeholder:text-base-700`
 			: 'w-full bg-transparent py-0.5 text-sm outline-hidden';
 	$: resolvedInputClass = `${inputBaseClass} ${variant === 'plain' ? className : ''} ${inputClassName} ${
 		show ? '' : 'password'
