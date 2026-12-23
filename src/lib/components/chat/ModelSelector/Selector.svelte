@@ -934,11 +934,128 @@
 	</button>
 
 	{#if show}
-		<div
-			use:portal
-			bind:this={contentElement}
-			style="position: fixed; z-index: 9999; top: 0; left: 0; width: max-content;"
-		>
+		{#if $mobile}
+			<div
+				class="fixed inset-0 z-[10001] flex flex-col justify-end bg-black/50"
+				on:click={toggleOpen}
+				on:keydown={(e) => e.key === 'Escape' && toggleOpen()}
+				role="presentation"
+			>
+				<div
+					class="flex max-h-[75dvh] flex-col rounded-t-2xl border-t border-base-200 bg-base-0 pb-[env(safe-area-inset-bottom)] text-base-700 dark:border-base-800 dark:bg-base-900 dark:text-base-200"
+					on:click|stopPropagation
+					on:keydown|stopPropagation
+					role="dialog"
+					aria-label={$i18n.t('Select a model')}
+				>
+					<div class="flex shrink-0 justify-center pt-2 pb-1">
+						<div class="h-1 w-9 rounded-full bg-base-300 dark:bg-base-700"></div>
+					</div>
+					{#if searchEnabled}
+						<div
+							class="mx-3 mb-2 flex h-10 shrink-0 items-center gap-2 rounded-xl border border-base-200 bg-base-100 px-3 dark:border-base-800 dark:bg-base-850"
+						>
+							<Search className="size-4 shrink-0 text-base-400" strokeWidth="2" />
+							<input
+								bind:value={searchValue}
+								class="w-full bg-transparent text-sm outline-hidden placeholder:text-base-400 dark:placeholder:text-base-500"
+								placeholder={searchPlaceholder ?? $i18n.t('Search a model')}
+								autocomplete="off"
+								aria-label={$i18n.t('Search In Models')}
+							/>
+						</div>
+					{/if}
+					<div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-2">
+						{#each filteredItems as item, i (item.value)}
+							<button
+								type="button"
+								class="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-start transition-colors {item.value ===
+								primaryValue
+									? 'bg-base-200/70 dark:bg-base-800/70'
+									: 'hover:bg-base-100 dark:hover:bg-base-850'}"
+								on:click={() => selectItem(item, i)}
+							>
+								<span
+									class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-base-200 text-xs font-semibold text-base-600 dark:bg-base-800 dark:text-base-300"
+								>
+									{(resolveLocalizedModelName(item.model, $i18n.language) ?? item.value)
+										.charAt(0)
+										.toUpperCase()}
+								</span>
+								<span class="min-w-0 flex-1">
+									<span class="block truncate text-sm font-medium text-base-800 dark:text-base-100">
+										{resolveLocalizedModelName(item.model, $i18n.language) ?? item.value}
+									</span>
+									<span class="block truncate text-xs text-base-400 dark:text-base-500">
+										{item.model?.id ?? item.value}
+									</span>
+								</span>
+								{#if item.value === primaryValue}
+									<svg
+										class="size-4 shrink-0 text-accent-primary"
+										viewBox="0 0 24 24"
+										fill="none"
+										stroke="currentColor"
+										stroke-width="2.5"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+										aria-hidden="true"
+									>
+										<path d="M20 6 9 17l-5-5" />
+									</svg>
+								{/if}
+							</button>
+						{/each}
+						{#each downloadTargets as target (target.id)}
+							<button
+								type="button"
+								class="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-start transition-colors hover:bg-base-100 dark:hover:bg-base-850"
+								on:click={() => {
+									if (!target.download) downloadModelHandler(target);
+								}}
+							>
+								<span
+									class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-base-200 text-xs font-semibold text-base-600 dark:bg-base-800 dark:text-base-300"
+								>
+									↓
+								</span>
+								<span class="min-w-0 flex-1">
+									<span class="block truncate text-sm font-medium text-base-800 dark:text-base-100">
+										{target.actionLabel}
+									</span>
+									<span class="block truncate text-xs text-base-400 dark:text-base-500">
+										{target.provider}
+									</span>
+								</span>
+							</button>
+						{/each}
+						{#if filteredItems.length === 0 && downloadTargets.length === 0}
+							<div class="px-3 py-8 text-center text-sm text-base-400">
+								{$i18n.t('No models found')}
+							</div>
+						{/if}
+					</div>
+					{#if showSetDefault && $visibleControls['models.set_default']}
+						<div
+							class="flex shrink-0 items-center justify-end border-t border-base-100 px-4 py-2 dark:border-base-800"
+						>
+							<button
+								type="button"
+								class="text-xs font-normal text-base-500 underline-offset-2 transition-colors hover:text-base-700 hover:underline dark:hover:text-base-300"
+								on:click|stopPropagation={setDefaultHandler}
+							>
+								{$i18n.t('Set as default')}
+							</button>
+						</div>
+					{/if}
+				</div>
+			</div>
+		{:else}
+			<div
+				use:portal
+				bind:this={contentElement}
+				style="position: fixed; z-index: 9999; top: 0; left: 0; width: max-content;"
+			>
 			<div
 				class="z-40 {className ??
 					'w-[20rem]'} max-w-[calc(100vw-1rem)] justify-start rounded-xl border border-base-100 bg-base-0 p-0.5 shadow-lg outline-hidden dark:border-base-800 dark:bg-base-850 dark:text-base-0 flex flex-col overflow-hidden"
@@ -1346,6 +1463,7 @@
 				</slot>
 			</div>
 		</div>
+		{/if}
 	{/if}
 </div>
 

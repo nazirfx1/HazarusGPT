@@ -2070,7 +2070,7 @@
 />
 
 {#if loaded}
-	<div class="w-full">
+	<div class="w-full pb-[env(safe-area-inset-bottom)]">
 		<div class=" mx-auto inset-x-0 bg-transparent flex justify-center">
 			<div
 				class="flex flex-col px-3 {($settings?.widescreenMode ?? null)
@@ -2738,7 +2738,9 @@
 										<button
 											type="button"
 											id="input-menu-button"
-											class="bg-transparent hover:bg-base-100/40 text-base-700 dark:text-base-0 dark:hover:bg-base-800/40 rounded-full size-[1.875rem] flex justify-center items-center outline-hidden focus:outline-hidden shrink-0"
+											class="bg-transparent hover:bg-base-100/40 text-base-700 dark:text-base-0 dark:hover:bg-base-800/40 rounded-full flex justify-center items-center outline-hidden focus:outline-hidden shrink-0 {$mobile
+												? 'size-11'
+												: 'size-[1.875rem]'}"
 											aria-label={$i18n.t('More')}
 										>
 											<PlusAlt className="size-5" />
