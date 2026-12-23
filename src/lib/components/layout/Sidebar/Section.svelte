@@ -155,7 +155,7 @@
 			<Collapsible bind:open className="w-full" buttonClassName="w-full" onChange={setOpen}>
 				<!-- svelte-ignore a11y-no-static-element-interactions -->
 				<div
-					class="flex items-center justify-between h-6 w-full ps-3.5 pe-1.5 shrink-0"
+					class="flex items-center justify-between h-6 max-md:h-9 w-full ps-3.5 max-md:ps-3 pe-1.5 max-md:pe-2 shrink-0"
 					data-section-handle={sortHandle ? '' : undefined}
 					draggable={onHeadingDragStart && !editing ? 'true' : undefined}
 					on:dragstart={(e) => onHeadingDragStart?.(e)}
@@ -183,7 +183,7 @@
 						{:else}
 							<button
 								type="button"
-								class="group flex min-w-0 flex-1 h-full items-center gap-1 text-start text-xs text-base-400 hover:text-base-500 dark:text-base-500 dark:hover:text-base-400 transition-colors duration-100 {buttonClassName}"
+								class="group flex min-w-0 flex-1 h-full items-center gap-1 text-start text-xs max-md:text-[13px] max-md:font-medium text-base-400 hover:text-base-500 dark:text-base-500 dark:hover:text-base-400 transition-colors duration-100 {buttonClassName}"
 								id="{id}-button"
 								aria-expanded={open}
 								aria-controls="{id}-content"
@@ -207,7 +207,7 @@
 					{#if onAdd}
 						<button
 							type="button"
-							class="flex items-center justify-center w-7 h-7 rounded-lg text-base-300 hover:text-base-500 dark:text-base-600 dark:hover:text-base-400 transition-colors duration-100"
+							class="flex items-center justify-center w-7 h-7 max-md:w-9 max-md:h-9 rounded-lg text-base-300 hover:text-base-500 dark:text-base-600 dark:hover:text-base-400 transition-colors duration-100"
 							aria-label={onAddLabel}
 							on:click={(e) => {
 								e.stopPropagation();
