@@ -312,6 +312,7 @@
 	function positionSheet() {
 		if (!contentEl) return;
 		contentEl.style.position = 'fixed';
+		contentEl.style.zIndex = '9999';
 		contentEl.style.top = 'auto';
 		contentEl.style.bottom = '0';
 		contentEl.style.left = '0';
