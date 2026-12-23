@@ -12,6 +12,7 @@
 
 	import { getDeletedUsers, removeDeletedUserTombstone } from '$lib/apis/users';
 	import type { DeletedUserTombstone } from '$lib/apis/users';
+	import { mobile } from '$lib/stores';
 
 	import Spinner from '$lib/components/common/Spinner.svelte';
 	import ConfirmDialog from '$lib/components/common/ConfirmDialog.svelte';
@@ -113,6 +114,70 @@
 		</div>
 	</div>
 
+	{#if $mobile}
+		<div class="flex flex-col gap-2.5 px-1 pb-4 pt-1" id="deleted-user-list-mobile">
+			{#each filteredRecords as record (record.id)}
+				<div
+					class="rounded-2xl border border-base-200 bg-base-0 p-3.5 dark:border-base-800 dark:bg-base-900"
+				>
+					<div class="flex items-start gap-3">
+						<div
+							class="flex size-10 shrink-0 items-center justify-center rounded-full bg-base-100 text-sm font-medium text-base-600 dark:bg-base-800 dark:text-base-300"
+						>
+							{(record.name ?? record.email ?? '?').charAt(0).toUpperCase()}
+						</div>
+						<div class="min-w-0 flex-1">
+							<div class="truncate text-sm font-medium text-base-900 dark:text-base-100">
+								{record.name || record.email}
+							</div>
+							<div class="truncate text-xs text-base-500 dark:text-base-400">
+								{record.email}
+							</div>
+							<div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+								<span
+									class="rounded-full bg-base-100 px-2 py-0.5 text-[0.6875rem] text-base-600 dark:bg-base-800 dark:text-base-300"
+								>
+									{$i18n.t('Email')}
+								</span>
+								{#each Object.keys(record.oauth ?? {}) as provider}
+									<Tooltip content={record.oauth?.[provider]?.sub ? `${provider}: ${record.oauth[provider].sub}` : provider}>
+										<span
+											class="rounded-full bg-base-100 px-2 py-0.5 text-[0.6875rem] text-base-600 dark:bg-base-800 dark:text-base-300"
+										>
+											{provider}
+										</span>
+									</Tooltip>
+								{/each}
+							</div>
+						</div>
+					</div>
+					<div class="mt-2.5 flex items-center justify-between gap-2">
+						<span
+							class="text-[0.6875rem] text-base-400 dark:text-base-500"
+							title={dayjs(record.created_at * 1000).format('LLL')}
+						>
+							{$i18n.t('Deleted')} {dayjs(record.created_at * 1000).fromNow()}
+						</span>
+						<button
+							type="button"
+							class="flex items-center gap-1.5 rounded-full bg-base-100 px-3 py-1.5 text-xs font-medium text-base-700 transition-colors hover:bg-base-200 dark:bg-base-800 dark:text-base-200 dark:hover:bg-base-700"
+							on:click={() => {
+								selectedRecord = record;
+								showUnblockConfirmDialog = true;
+							}}
+						>
+							<ShieldCheck className="size-3.5" />
+							{$i18n.t('Restore access')}
+						</button>
+					</div>
+				</div>
+			{:else}
+				<div class="px-3 py-6 text-center text-sm text-base-400">
+					{$i18n.t('No deleted users match your search.')}
+				</div>
+			{/each}
+		</div>
+	{:else}
 	<div class="scrollbar-hidden relative whitespace-nowrap overflow-x-auto max-w-full">
 		<table class="w-full text-sm text-start text-base-500 dark:text-base-400 table-auto max-w-full">
 			<thead
@@ -193,6 +258,7 @@
 			</tbody>
 		</table>
 	</div>
+	{/if}
 
 	<div class="mt-1.5 text-end text-xs text-base-500">
 		ⓘ {$i18n.t('Restoring access removes the block — the identity can register again.')}
